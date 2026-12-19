@@ -1,0 +1,90 @@
+"""Document: 보완 요청서·조사대장의 의견 초안, 미확인 항목, 근거 ID.
+
+고정 필드(신고 정보, 면적, 체크리스트 결과)는 Backend가 템플릿에 매핑한다.
+"""
+
+from app.agents.base import AgentError, evidence_ids_of, keep_known_evidence_ids
+from app.config import Settings
+from app.mocks.document import mock_inspection, mock_supplement
+from app.schemas.common import AIMode, ErrorCode, NextAction
+from app.schemas.document import (
+    ChecklistValue,
+    InspectionDocumentRequest,
+    InspectionDocumentResult,
+    InspectionDraft,
+    SupplementDocumentRequest,
+    SupplementDocumentResult,
+    SupplementDraft,
+    UnconfirmedItem,
+)
+
+
+async def _draft_live(
+    req: SupplementDocumentRequest | InspectionDocumentRequest, settings: Settings
+) -> SupplementDraft | InspectionDraft:
+    raise AgentError(ErrorCode.NOT_IMPLEMENTED, "실제 AI 분석은 아직 준비 중입니다.")
+
+
+def unconfirmed_items(req: InspectionDocumentRequest) -> list[UnconfirmedItem]:
+    """미입력·확인 불가 항목을 코드로 정리한다. AI가 채우지 않는다."""
+    ins = req.inspection
+    items = [
+        UnconfirmedItem(
+            item_id=r.item_id,
+            label=r.label,
+            reason=r.memo or "현장에서 확인할 수 없음",
+        )
+        for r in ins.checklist_results
+        if r.value == ChecklistValue.UNABLE_TO_CONFIRM
+    ]
+    items += [
+        UnconfirmedItem(item_id=r.item_id, label=r.label, reason="미입력")
+        for r in ins.checklist_results
+        if r.value is None and r.measured_value is None
+    ]
+    if ins.inspected_damage_area_m2 is None:
+        items.append(UnconfirmedItem(label="실제 피해 면적", reason="미측정"))
+    return items
+
+
+async def _supplement(
+    req: SupplementDocumentRequest, settings: Settings
+) -> SupplementDocumentResult:
+    allowed = evidence_ids_of([req.initial_observation, req.current_observation])
+    if settings.ai_mode == AIMode.MOCK:
+        draft = mock_supplement(req)
+    else:
+        draft = await _draft_live(req, settings)
+    draft = keep_known_evidence_ids(draft, allowed)
+    return SupplementDocumentResult(
+        **dict(draft),
+        evidence_ids=[e.evidence_id for e in req.current_observation.evidences],
+    )
+
+
+async def _inspection(
+    req: InspectionDocumentRequest, settings: Settings
+) -> InspectionDocumentResult:
+    ins = req.inspection
+    allowed = evidence_ids_of(req.observations) + ins.evidence_ids
+    allowed += [i for r in ins.checklist_results for i in r.evidence_ids]
+    if settings.ai_mode == AIMode.MOCK:
+        draft = mock_inspection(req)
+    else:
+        draft = await _draft_live(req, settings)
+    draft = keep_known_evidence_ids(draft, allowed)
+    return InspectionDocumentResult(
+        **dict(draft),
+        unconfirmed_items=unconfirmed_items(req),
+        evidence_ids=ins.evidence_ids,
+    )
+
+
+async def run(
+    req: SupplementDocumentRequest | InspectionDocumentRequest, settings: Settings
+) -> tuple[SupplementDocumentResult | InspectionDocumentResult, NextAction]:
+    if isinstance(req, SupplementDocumentRequest):
+        result = await _supplement(req, settings)
+    else:
+        result = await _inspection(req, settings)
+    return result, NextAction.AWAIT_OFFICER_REVIEW

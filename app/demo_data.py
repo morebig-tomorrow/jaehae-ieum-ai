@@ -14,6 +14,13 @@ from app.schemas.common import (
     PhotoSubject,
     ReportInput,
 )
+from app.schemas.document import (
+    ChecklistResult,
+    ChecklistValue,
+    InspectionDocumentRequest,
+    InspectionInput,
+    SupplementDocumentRequest,
+)
 from app.schemas.plan import PlanRequest
 from app.schemas.review import ReviewRequest, ReviewResult
 from app.schemas.temporal import TemporalRequest, TemporalResult
@@ -142,4 +149,58 @@ def plan_request(
         review_result=review_result,
         temporal_results=[temporal_result] if temporal_result else [],
         waiting_days=6,
+    )
+
+
+def supplement_request(temporal_result: TemporalResult) -> SupplementDocumentRequest:
+    return SupplementDocumentRequest(
+        report=report(),
+        initial_observation=initial_observation(reinforced=True),
+        current_observation=day5_observation(),
+        temporal_result=temporal_result,
+    )
+
+
+def inspection_request() -> InspectionDocumentRequest:
+    """12/13 현장조사 결과. 실측 1,650㎡, 낙과 범위는 확인 불가."""
+    return InspectionDocumentRequest(
+        report=report(),
+        observations=all_observations(),
+        inspection=InspectionInput(
+            inspection_id="INS-0001",
+            inspected_at=_at(13, 10, 0),
+            checklist_results=[
+                ChecklistResult(
+                    item_id="C-01", label="농지 위치 및 작물 일치", value=ChecklistValue.MATCH
+                ),
+                ChecklistResult(
+                    item_id="C-03",
+                    label="실제 피해 면적 측정",
+                    measured_value=1650,
+                    evidence_ids=["EV-1003"],
+                ),
+                ChecklistResult(
+                    item_id="S-01",
+                    label="과피 상처 확인",
+                    value=ChecklistValue.CONFIRMED,
+                    evidence_ids=["EV-1001"],
+                ),
+                ChecklistResult(
+                    item_id="S-03",
+                    label="부패 의심 확인",
+                    value=ChecklistValue.CONFIRMED,
+                    evidence_ids=["EV-1002"],
+                ),
+                ChecklistResult(
+                    item_id="S-04",
+                    label="낙과 확인",
+                    value=ChecklistValue.UNABLE_TO_CONFIRM,
+                    memo="낙과 일부가 수거되어 범위 확인 불가",
+                ),
+            ],
+            inspected_damage_area_m2=1650,
+            relevance_note="과피 상처 위치와 부패 부위가 일치하여 12/6 우박 피해와 관련성이 있음",
+            needs_revision_of_previous=False,
+            evidence_ids=["EV-1001", "EV-1002", "EV-1003"],
+        ),
     )
