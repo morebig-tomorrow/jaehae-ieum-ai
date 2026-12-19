@@ -131,7 +131,9 @@ class EvidenceInput(BaseModel):
     """사진 1장."""
 
     evidence_id: str
-    image_url: str = Field(description="http(s) URL 또는 data:image/...;base64, URL")
+    image_url: str = Field(
+        description="MVP는 JPEG/PNG data URL (data:image/jpeg;base64,...). 서명 URL(http(s))도 허용"
+    )
     captured_at: datetime | None = Field(None, description="촬영 시각 (EXIF). 제출 시각과 별개")
     subject: PhotoSubject = Field(PhotoSubject.UNKNOWN, description="촬영 대상")
     source: EvidenceSource = EvidenceSource.FARMER
