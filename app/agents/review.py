@@ -34,11 +34,11 @@ def report_text(req: ReviewRequest) -> str:
         f"- 지역: {r.region or '미상'}",
         f"- 작물: {r.crop_type or '미상'}",
         f"- 경작 면적: {area(r.cultivation_area_m2) if r.cultivation_area_m2 else '미상'}",
-        f"- 농민 추정 피해 면적: "
+        f"- 신고인 추정 피해 면적: "
         f"{area(obs.estimated_damage_area_m2) if obs.estimated_damage_area_m2 else '미상'}"
-        " (농민 추정값, 공식 확인값 아님)",
-        f"- 농민 설명: {obs.description or '없음'}",
-        f"- 농민이 고른 증상: {symptoms_text(obs)}",
+        " (신고인 추정값, 공식 확인값 아님)",
+        f"- 신고인 설명: {obs.description or '없음'}",
+        f"- 신고인이 고른 증상: {symptoms_text(obs)}",
         f"- 첨부 사진: {len(obs.evidences)}장",
     ]
     return "\n".join(lines)

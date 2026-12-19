@@ -164,7 +164,7 @@ def mock_review(req: ReviewRequest) -> ReviewAnalysis:
         ReviewItem(
             item="실제 피해 면적 측정",
             reason=(
-                f"농민 추정 면적({area(initial_area)})은 사진으로 확인할 수 없습니다."
+                f"신고인 추정 면적({area(initial_area)})은 사진으로 확인할 수 없습니다."
                 if initial_area is not None
                 else "신고 피해 면적이 없어 현장 측정이 필요합니다."
             ),

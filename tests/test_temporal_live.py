@@ -40,9 +40,9 @@ def test_live_sends_timeline_in_order_with_photos(live_client, fake_llm):
     all_photos = [*req.previous_observations, req.current_observation]
     n_photos = sum(len(o.evidences) for o in all_photos)
     assert [c["type"] for c in content].count("input_image") == n_photos
-    assert "1,000㎡ → 1,800㎡ (농민 추정값" in texts[0]
+    assert "1,000㎡ → 1,800㎡ (신고인 추정값" in texts[0]
     assert fake.kwargs["agent"] == "temporal"
-    assert fake.kwargs["prompt_version"] == "temporal-v1"
+    assert fake.kwargs["prompt_version"] == "temporal-v2"
 
 
 def test_area_increase_forces_supplement_and_filters_ids(live_client, fake_llm):
@@ -59,7 +59,7 @@ def test_area_increase_forces_supplement_and_filters_ids(live_client, fake_llm):
 
     assert body["next_action"] == "CREATE_SUPPLEMENT_DRAFT"
     assert result["supplement_recommended"] is True
-    assert result["supplement_reason"] == "농민 추정 피해 면적이 늘었습니다."
+    assert result["supplement_reason"] == "신고인 추정 피해 면적이 늘었습니다."
     assert "EV-9999" not in result["persistent_observations"][0]["evidence_ids"]
 
 

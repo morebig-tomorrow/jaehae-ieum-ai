@@ -105,7 +105,7 @@ def day3_observation() -> ObservationInput:
 
 
 def day5_observation() -> ObservationInput:
-    """5일 차(12/11) 추가 피해. 변색·부패 의심·낙과, 농민 추정 1,800㎡."""
+    """5일 차(12/11) 추가 피해. 변색·부패 의심·낙과, 신고인 추정 1,800㎡."""
     return ObservationInput(
         observation_id="OBS-0003",
         observation_type=ObservationType.FOLLOW_UP,

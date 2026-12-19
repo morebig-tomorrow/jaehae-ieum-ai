@@ -13,6 +13,7 @@
 - AI Service는 상태를 저장하지 않는다. 분석에 필요한 데이터는 매 요청에 모두 담는다.
 - 이름·주소 같은 개인정보는 받지 않는다. 위치는 권역(읍면동)까지만 받는다.
 - 필수 입력 검증은 Backend가 한다. AI Service는 비어 있는 값을 UNKNOWN으로 다룬다.
+- 신고인은 피해자 본인이 아닐 수 있다(가족, 이장·통장, 이웃: 「자연재난 피해신고서」의 '피해자와의 관계'). AI 출력 문장은 "신고인"으로 쓴다. 필드·값 이름의 `farmer`·`FARMER`(`farmer_message`, `FARMER_REPORT`, `FARMER_REPORTED`, `FARMER_ESTIMATE`, `EvidenceSource.FARMER`)는 호환을 위해 그대로 두며 신고인을 뜻한다.
 - 같은 요청이라도 LLM 결과는 매번 조금 다를 수 있다. 결과 저장과 이력 관리는 Backend(AIAnalysis)가 한다.
 - Backend의 호출 제한 시간은 `AGENT_TIMEOUT_SECONDS`(기본 90초)보다 길게 잡는다. Backend는 100초로 둔다.
 
@@ -82,7 +83,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | `region` | string? | 권역·읍면동 (예: `남원읍`) |
 | `crop_type` | string? | 예: `노지감귤` |
 | `cultivation_area_m2` | number? | 전체 경작 면적 |
-| `initial_damage_area_m2` | number? | 최초 신고 피해 면적. 농민 추정값이며 확정 후 바뀌지 않는다 |
+| `initial_damage_area_m2` | number? | 최초 신고 피해 면적. 신고인 추정값이며 확정 후 바뀌지 않는다 |
 
 피해 내용 서술은 신고서가 아니라 최초 Observation의 `description` 으로 받는다 (Backend 데이터 계약과 같음).
 
@@ -94,9 +95,9 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | `observation_type` | `INITIAL` \| `FOLLOW_UP` \| `INSPECTION` | |
 | `observed_at` | datetime? | 관찰 날짜 |
 | `submitted_at` | datetime? | 제출 시각 |
-| `description` | string? | 농민이 쓴 피해 내용 |
-| `symptoms` | string[] | 농민이 고른 증상 (예: `낙과`). 선택 |
-| `estimated_damage_area_m2` | number? | 농민 추정 면적 |
+| `description` | string? | 신고인이 쓴 피해 내용 |
+| `symptoms` | string[] | 신고인이 고른 증상 (예: `낙과`). 선택 |
+| `estimated_damage_area_m2` | number? | 신고인 추정 면적 |
 | `evidences` | `EvidenceInput[]` | |
 
 ### `EvidenceInput` (사진 1장)
@@ -122,7 +123,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 - `Finding` (관찰 현상): `phenomenon`, `description`, `certainty`(`OBSERVED` \| `SUSPECTED`), `source`(`AI_PHOTO` \| `FARMER_REPORT` \| `INSPECTOR`), `evidence_ids[]`
 - `ReviewItem` (확인할 사항): `item`, `reason`, `evidence_ids[]`
-- `Opinion` (의견 문장): `text`, `basis`(`FIELD_CONFIRMED` 현장 확인 \| `PHOTO_OBSERVED` 사진 관찰 \| `FARMER_REPORTED` 농민 신고), `evidence_ids[]`
+- `Opinion` (의견 문장): `text`, `basis`(`FIELD_CONFIRMED` 현장 확인 \| `PHOTO_OBSERVED` 사진 관찰 \| `FARMER_REPORTED` 신고인 신고), `evidence_ids[]`
 
 응답의 모든 `evidence_ids` 에는 **요청에 있던 ID만** 담긴다.
 
@@ -142,7 +143,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | `satisfied_evidence[]` | `{type, label, evidence_ids}`. 갖춰진 증거 |
 | `missing_evidence[]` | `{type, label, reason}`. 부족한 증거. type: `CLOSE_UP` / `WHOLE_TREE` / `FIELD_OVERVIEW` / `MULTIPLE_ZONES` / `OTHER` |
 | `guidance[]` | `{target, instruction}`. 촬영 방법 |
-| `farmer_message` | 농민 화면에 보여줄 안내문 |
+| `farmer_message` | 신고인 화면에 보여줄 안내문 |
 | `review_items[]` | `ReviewItem`. 현장에서 확인할 사항 |
 | `recheck_recommended` | 재관찰 권장 여부. P0에서는 Backend 고정 일정과 함께 쓴다 |
 
@@ -160,14 +161,14 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 |---|---|
 | `current_observation_id` | 이번에 분석한 관찰 ID |
 | `compared_observation_ids[]` | 비교에 쓴 이전 관찰 ID (Backend AIAnalysis의 비교 대상 관찰 ID) |
-| `new_observations[]` | `Finding`. 새로 관찰된 현상 (농민 신고에만 있으면 `source=FARMER_REPORT`) |
+| `new_observations[]` | `Finding`. 새로 관찰된 현상 (신고인 신고에만 있으면 `source=FARMER_REPORT`) |
 | `persistent_observations[]` | `Finding`. 계속 관찰되는 현상 |
 | `comparison[]` | `{item, before, after, change, evidence_ids}`. 화면용 비교표. change: `NEW` / `PERSISTENT` / `FARMER_REPORTED` / `NOT_OBSERVED` / `NOT_COMPARABLE` |
 | `comparability` | `SAME` / `DIFFERENT` / `UNKNOWN` (같은 대상·구역인지) |
 | `comparability_reason` | |
 | `uncertainty[]` | 불확실한 점 |
 | `review_items[]` | `ReviewItem` |
-| `supplement_recommended` | 보완 요청 권장 여부. 농민 추정 면적이 늘면 항상 `true` |
+| `supplement_recommended` | 보완 요청 권장 여부. 신고인 추정 면적이 늘면 항상 `true` |
 | `supplement_reason` | |
 | `area_change` | `{before_m2, after_m2, source: "FARMER_ESTIMATE", is_official: false}` |
 | `evidence_ids[]` | 비교에 쓴 모든 사진 |
@@ -200,7 +201,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 ### `POST /ai/document`: 보완 요청서 / 조사대장 의견 초안 (P0)
 
-`document_type` 으로 요청과 결과의 형태가 정해진다. AI Service는 **의견 문장, 미확인 항목, 근거 ID만** 돌려준다. 신고 정보(신고 번호, 신고인, 주소, 작물, 재해 유형·발생일, 경작 면적), 농민 추정 면적, 현장 실측 면적, 체크리스트 결과, 조사자·조사일은 Backend가 템플릿에 직접 매핑한다.
+`document_type` 으로 요청과 결과의 형태가 정해진다. AI Service는 **의견 문장, 미확인 항목, 근거 ID만** 돌려준다. 신고 정보(신고 번호, 신고인, 주소, 작물, 재해 유형·발생일, 경작 면적), 신고인 추정 면적, 현장 실측 면적, 체크리스트 결과, 조사자·조사일은 Backend가 템플릿에 직접 매핑한다.
 
 **요청: `SUPPLEMENT_REQUEST` (보완 요청서)**: `report`, `initial_observation`, `current_observation`, `temporal_result`(`/ai/temporal` 의 result)
 
@@ -231,7 +232,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | 필드 | 설명 |
 |---|---|
 | `document_type` | `INSPECTION_REGISTER` |
-| `opinion[]` | `Opinion`. 현장 확인, 사진 관찰, 농민 신고를 구분한다 |
+| `opinion[]` | `Opinion`. 현장 확인, 사진 관찰, 신고인 신고를 구분한다 |
 | `unconfirmed_items[]` | `{item_id, label, reason}`. 미입력·확인 불가 항목 (`item_id` 는 체크리스트 밖 항목이면 null) |
 | `evidence_ids[]` | 근거 사진 |
 | `disclaimer` | |

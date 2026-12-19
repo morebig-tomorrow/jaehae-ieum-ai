@@ -33,7 +33,7 @@ def mock_plan(req: PlanRequest) -> PlanAnalysis:
         case_items[label] = CaseChecklistItem(
             label=label,
             input_type=ChecklistInputType.PHENOMENON,
-            reason="농민 신고 내용"
+            reason="신고인 신고 내용"
             if f.source == FindingSource.FARMER_REPORT
             else "사진 관찰 결과",
             evidence_ids=list(f.evidence_ids),
@@ -45,7 +45,7 @@ def mock_plan(req: PlanRequest) -> PlanAnalysis:
                 CaseChecklistItem(
                     label=f"{symptom} 확인",
                     input_type=ChecklistInputType.PHENOMENON,
-                    reason="농민 신고 내용",
+                    reason="신고인 신고 내용",
                 ),
             )
 
@@ -54,7 +54,7 @@ def mock_plan(req: PlanRequest) -> PlanAnalysis:
         case_items["피해 확대 구역 범위 확인"] = CaseChecklistItem(
             label="피해 확대 구역 범위 확인",
             input_type=ChecklistInputType.TEXT,
-            reason=f"농민 추정 면적 변화 {area(areas[0])} → {area(areas[-1])}",
+            reason=f"신고인 추정 면적 변화 {area(areas[0])} → {area(areas[-1])}",
         )
 
     n = len(case_items)

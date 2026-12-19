@@ -1,4 +1,4 @@
-"""Temporal Evidence Mock. 촬영 대상과 농민이 고른 증상으로 시연용 비교 결과를 만든다."""
+"""Temporal Evidence Mock. 촬영 대상과 신고인이 고른 증상으로 시연용 비교 결과를 만든다."""
 
 from app.agents.formatting import josa
 from app.mocks.review import FALLBACK_PHENOMENA, INITIAL_PHENOMENA
@@ -11,7 +11,7 @@ from app.schemas.temporal import (
     TemporalRequest,
 )
 
-# 사진으로 관찰 가능한 증상 (그 외는 농민 신고로 취급)
+# 사진으로 관찰 가능한 증상 (그 외는 신고인 신고로 취급)
 PHOTO_VISIBLE_SYMPTOMS = {"변색", "부패", "부패 의심", "무름", "곰팡이", "잎 변색"}
 
 
@@ -83,7 +83,7 @@ def mock_temporal(req: TemporalRequest) -> TemporalAnalysis:
                 Finding(
                     phenomenon=symptom,
                     description=(
-                        f"농민이 {josa(symptom, '을/를')} 추가로 신고했습니다. "
+                        f"신고인이 {josa(symptom, '을/를')} 추가로 신고했습니다. "
                         "사진으로 범위는 확인되지 않습니다."
                     ),
                     certainty=Certainty.SUSPECTED,
@@ -94,7 +94,7 @@ def mock_temporal(req: TemporalRequest) -> TemporalAnalysis:
                 ComparisonRow(
                     item=symptom,
                     before="신고 없음",
-                    after="농민이 추가 신고",
+                    after="신고인이 추가 신고",
                     change=ChangeType.FARMER_REPORTED,
                 )
             )
@@ -119,7 +119,7 @@ def mock_temporal(req: TemporalRequest) -> TemporalAnalysis:
     review_items = [
         ReviewItem(
             item=f"{f.phenomenon} 현장 확인",
-            reason="사진 추정" if f.source == FindingSource.AI_PHOTO else "농민 신고 내용",
+            reason="사진 추정" if f.source == FindingSource.AI_PHOTO else "신고인 신고 내용",
             evidence_ids=f.evidence_ids,
         )
         for f in new
