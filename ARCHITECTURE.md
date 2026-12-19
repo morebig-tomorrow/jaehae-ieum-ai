@@ -112,8 +112,8 @@ app/
 ├── schemas/        # 요청·응답 모델 (Backend와의 계약)
 ├── agents/         # base.py(공통 실행기) + review, temporal, plan, document
 ├── mocks/          # Agent별 Mock 분석
-├── llm/            # LLM 클라이언트, 사진 로드·리사이즈
-├── prompts/        # Agent별 시스템 프롬프트
+├── llm/            # LLM 클라이언트, 사진 로드·리사이즈, 호출 로그·단가
+├── prompts/        # Agent별 시스템 프롬프트와 버전
 └── demo_data.py    # 시연 사례 JEJU-2026-0001 (가상)
 tests/
 scripts/            # 예시 JSON 생성, LLM 연결 확인
