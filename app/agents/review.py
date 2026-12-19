@@ -11,6 +11,7 @@ from app.llm.images import evidence_content
 from app.prompts.review import INSTRUCTIONS, VERSION
 from app.schemas.common import NextAction, Quality
 from app.schemas.review import (
+    EvidenceQualityAnalysis,
     EvidenceQualityItem,
     ReviewAnalysis,
     ReviewRequest,
@@ -58,33 +59,48 @@ async def _analyze_live(req: ReviewRequest, settings: Settings) -> ReviewAnalysi
     )
 
 
-def align_evidence_quality(analysis: ReviewAnalysis, evidence_ids: list[str]) -> ReviewAnalysis:
-    """사진마다 품질 항목이 정확히 하나씩, 요청 순서대로 있게 맞춘다."""
+def overall_quality(q: EvidenceQualityAnalysis) -> Quality:
+    """작물 식별·초점·밝기로 종합 품질을 정한다. 범위는 촬영 대상마다 달라 넣지 않는다."""
+    values = (q.crop_identifiable, q.focus, q.brightness)
+    if Quality.POOR in values:
+        return Quality.POOR
+    if all(v == Quality.GOOD for v in values):
+        return Quality.GOOD
+    return Quality.UNKNOWN
+
+
+def align_evidence_quality(
+    analysis: ReviewAnalysis, evidence_ids: list[str]
+) -> list[EvidenceQualityItem]:
+    """사진마다 품질 항목이 정확히 하나씩, 요청 순서대로 있게 맞추고 overall 을 붙인다."""
     by_id = {q.evidence_id: q for q in analysis.evidence_quality if q.evidence_id in evidence_ids}
     unknown = Quality.UNKNOWN
-    items = [
-        by_id.get(i)
-        or EvidenceQualityItem(
-            evidence_id=i,
-            crop_identifiable=unknown,
-            focus=unknown,
-            brightness=unknown,
-            coverage=unknown,
-            overall=unknown,
-            note="AI가 이 사진의 품질을 평가하지 않았습니다.",
-        )
-        for i in evidence_ids
-    ]
-    return analysis.model_copy(update={"evidence_quality": items})
+    missing = EvidenceQualityAnalysis(
+        evidence_id="",
+        crop_identifiable=unknown,
+        focus=unknown,
+        brightness=unknown,
+        coverage=unknown,
+        note="AI가 이 사진의 품질을 평가하지 않았습니다.",
+    )
+    items = []
+    for i in evidence_ids:
+        q = by_id.get(i) or missing.model_copy(update={"evidence_id": i})
+        items.append(EvidenceQualityItem(**dict(q), overall=overall_quality(q)))
+    return items
+
+
+def build_result(req: ReviewRequest, analysis: ReviewAnalysis) -> ReviewResult:
+    """LLM 결과에서 모르는 참조를 걸러내고, 사진별 품질에 overall 을 붙인다."""
+    ids = [e.evidence_id for e in req.observation.evidences]
+    item_nos = [i.item_no for i in req.report.damage_items]
+    analysis = keep_known_refs(analysis, ids, item_nos)
+    quality = align_evidence_quality(analysis, ids)
+    return ReviewResult(**{**dict(analysis), "evidence_quality": quality})
 
 
 async def run(req: ReviewRequest, settings: Settings) -> tuple[ReviewResult, NextAction]:
-    analysis = await _analyze_live(req, settings)
-    ids = [e.evidence_id for e in req.observation.evidences]
-    item_nos = [i.item_no for i in req.report.damage_items]
-    analysis = align_evidence_quality(keep_known_refs(analysis, ids, item_nos), ids)
-
-    result = ReviewResult(**dict(analysis))
+    result = build_result(req, await _analyze_live(req, settings))
     if result.missing_evidence:
         return result, NextAction.REQUEST_MORE_EVIDENCE
     return result, NextAction.READY_TO_SUBMIT

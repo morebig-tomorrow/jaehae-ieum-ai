@@ -1,6 +1,8 @@
 # API 계약 (Backend ↔ AI Service)
 
-> **v0.7 (2026-12-19, 구현 완료·Backend 합의 전)**: 사진 한 장의 촬영 적합성만 확인하는 `POST /ai/photo-check` 를 추가한다. 지금은 Backend `checkPhoto` 가 `/ai/review` 전체(출력 약 1,300토큰, 약 17초)를 불러 품질 항목 하나만 쓰고 있어서, 출력을 줄인 전용 엔드포인트로 나눈다. 다른 엔드포인트는 바뀌지 않는다.
+> **v0.8 (2026-12-19, 구현 완료·Backend 확인 전)**: `/ai/review` 출력을 줄였다(응답 시간 단축). `guidance[].target` 을 자유 문장에서 `missing_evidence[].type` 과 같은 코드 값으로 바꿨다. 웹·Backend가 이미 두 값을 비교해 안내를 붙이고 있었는데 자유 문장이라 맞지 않던 문제도 함께 고친다. `evidence_quality[].overall` 은 코드가 계산하고, `note` 는 문제가 있는 사진에만 담긴다. 필드 구성은 그대로다.
+>
+> v0.7 (2026-12-19, 구현 완료·Backend 합의 전): 사진 한 장의 촬영 적합성만 확인하는 `POST /ai/photo-check` 를 추가한다. 지금은 Backend `checkPhoto` 가 `/ai/review` 전체(출력 약 1,300토큰, 약 17초)를 불러 품질 항목 하나만 쓰고 있어서, 출력을 줄인 전용 엔드포인트로 나눈다. 다른 엔드포인트는 바뀌지 않는다.
 >
 > v0.6 (2026-12-19): 추가 피해 기록을 없앴다. 행정 절차에 없는 단계라서다. `/ai/temporal`, 보완 요청서(`SUPPLEMENT_REQUEST`), `/ai/monitor`(P1, 재관찰 항목), `ObservationType.FOLLOW_UP`, `ObservationInput.item_estimates`, review의 `recheck_recommended`, plan의 `temporal_results`·`DAMAGE_EXPANSION`, `next_action` 의 `RECORD_ONLY`·`CREATE_SUPPLEMENT_DRAFT`·`SCHEDULE_MONITORING`·`NONE` 을 뺐다. **Backend에 알려야 한다.**
 >
@@ -159,13 +161,13 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | 필드 | 설명 |
 |---|---|
 | `observed_damage[]` | `Finding`. 사진에서 관찰되는 현상 |
-| `evidence_quality[]` | `{evidence_id, crop_identifiable, focus, brightness, coverage, overall, note}`. 값은 `Quality` |
+| `evidence_quality[]` | `{evidence_id, crop_identifiable, focus, brightness, coverage, note, overall}`. 값은 `Quality`. 요청 사진마다 하나씩, 요청 순서대로. `overall` 은 코드가 계산한다: `crop_identifiable`·`focus`·`brightness` 중 `POOR` 가 있으면 `POOR`, 모두 `GOOD` 이면 `GOOD`, 그 밖은 `UNKNOWN`(`coverage` 는 촬영 대상마다 달라 넣지 않는다). `note` 는 사진에 문제가 있을 때만 한 문장, 없으면 `null` |
 | `consistency` | `{status, explanation, evidence_ids}`. status: `CONSISTENT` / `PARTIAL` / `INCONSISTENT` / `UNCLEAR` |
 | `satisfied_evidence[]` | `{type, label, evidence_ids, damage_item_no}`. 갖춰진 증거. 피해 항목마다 따로 본다 |
 | `missing_evidence[]` | `{type, label, reason, damage_item_no}`. 부족한 증거. 피해 항목마다 따로 본다. type: `CLOSE_UP` / `WHOLE_TREE` / `FIELD_OVERVIEW` / `MULTIPLE_ZONES` / `OTHER` |
-| `guidance[]` | `{target, instruction, damage_item_no}`. 촬영 방법 |
-| `farmer_message` | 신고인 화면에 보여줄 안내문 |
-| `review_items[]` | `ReviewItem`. 현장에서 확인할 사항 |
+| `guidance[]` | `{target, instruction, damage_item_no}`. `missing_evidence` 마다 하나. `target` 은 그 `missing_evidence.type` 과 같은 값이라 `(target, damage_item_no)` 로 짝을 찾는다. `instruction` 은 촬영 방법 한 문장 |
+| `farmer_message` | 신고인 화면에 보여줄 안내문 (2문장 이내) |
+| `review_items[]` | `ReviewItem`. 현장에서 확인할 사항 (최대 3개, 중요한 것부터) |
 
 **next_action**: 부족한 증거가 있으면 `REQUEST_MORE_EVIDENCE`, 없으면 `READY_TO_SUBMIT`
 

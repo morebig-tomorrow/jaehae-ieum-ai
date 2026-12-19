@@ -99,8 +99,8 @@
         "focus": "GOOD",
         "brightness": "GOOD",
         "coverage": "POOR",
-        "overall": "GOOD",
-        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다."
+        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다.",
+        "overall": "GOOD"
       },
       {
         "evidence_id": "EV-0002",
@@ -108,8 +108,8 @@
         "focus": "GOOD",
         "brightness": "GOOD",
         "coverage": "POOR",
-        "overall": "GOOD",
-        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다."
+        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다.",
+        "overall": "GOOD"
       },
       {
         "evidence_id": "EV-0003",
@@ -117,8 +117,8 @@
         "focus": "GOOD",
         "brightness": "GOOD",
         "coverage": "GOOD",
-        "overall": "GOOD",
-        "note": null
+        "note": null,
+        "overall": "GOOD"
       },
       {
         "evidence_id": "EV-0004",
@@ -126,8 +126,8 @@
         "focus": "GOOD",
         "brightness": "GOOD",
         "coverage": "GOOD",
-        "overall": "GOOD",
-        "note": null
+        "note": null,
+        "overall": "GOOD"
       }
     ],
     "consistency": {
