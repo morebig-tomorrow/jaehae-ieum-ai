@@ -32,7 +32,7 @@ INITIAL_PHENOMENA: dict[DisasterType | None, list[tuple[str, str]]] = {
         ("과실 파손", "일부 과실이 갈라지거나 깨진 모습이 관찰됩니다."),
     ],
     DisasterType.FLOODING: [
-        ("농지 침수", "농지에 물이 고인 흔적이 관찰됩니다."),
+        ("물 고인 흔적", "농지에 물이 고인 흔적이 관찰됩니다."),
         ("작물 쓰러짐", "작물이 쓰러진 모습이 관찰됩니다."),
     ],
     DisasterType.COLD_DAMAGE: [("잎 변색", "잎이 갈색으로 변한 모습이 관찰됩니다.")],
