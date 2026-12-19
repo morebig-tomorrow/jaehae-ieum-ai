@@ -9,7 +9,7 @@ AI Service의 위치, Backend와의 경계, Agent 구성, 처리 흐름을 정�
 ```mermaid
 flowchart LR
     subgraph Clients["Web clients"]
-        Farmer["농민 모바일 웹<br/>신고·재관찰"]
+        Farmer["신고인 모바일 웹<br/>신고·재관찰"]
         Admin["관리자 대시보드<br/>타임라인·배치 승인"]
         Inspector["현장조사 모바일 웹<br/>체크리스트·측정값"]
     end
@@ -63,7 +63,7 @@ flowchart LR
 
 | Agent | 엔드포인트 | 실행 시점 | 우선순위 | 코드가 하는 일 | LLM이 하는 일 |
 |---|---|---|---|---|---|
-| Report Review | `/ai/review` | 신고서 AI 검토, 재검토 | P0 | `next_action` 결정 | 사진 관찰 현상, 사진 품질, 신고와 사진 일치 여부, 부족한 증거, 촬영 가이드, 농민 안내문, 재관찰 권장 |
+| Report Review | `/ai/review` | 신고서 AI 검토, 재검토 | P0 | `next_action` 결정 | 사진 관찰 현상, 사진 품질, 신고와 사진 일치 여부, 부족한 증거, 촬영 가이드, 신고인 안내문, 재관찰 권장 |
 | Temporal Evidence | `/ai/temporal` | 추가 사진·관찰 제출 | P0 | 피해 항목별 신고인 추정 피해물량 변화 계산(같은 단위일 때만), 늘면 보완 권장, 비교한 관찰 ID 기록 | 신규·지속 현상, 비교 가능성, 불확실성 |
 | Inspection/Planning | `/ai/plan` | 신고 접수, 자료 갱신, 현장조사 준비 | P0 | 공통 체크리스트, 복잡도→예상 시간 환산, 대기일·긴급 사유 | 이력 요약, 사례별 확인 항목, 조사 복잡도 |
 | Document | `/ai/document` | 보완 권장, 현장조사 완료 | P0 | 미확인 항목 정리, 근거 ID 필터 | 근거가 연결된 의견 문장 |
@@ -79,7 +79,7 @@ Backend ARCHITECTURE.md의 주요 흐름에서 AI Service가 불리는 지점이
 
 | 단계 | 화면 동작 | Backend API | AI Service |
 |---|---|---|---|
-| 1 | 농민 신고 작성, 사진 업로드 | `POST /reports`, `POST /evidences` | |
+| 1 | 신고인 신고 작성, 사진 업로드 | `POST /reports`, `POST /evidences` | |
 | 2 | AI 검토 (필수 입력은 Backend가 검증) | `POST /reports/{id}/review` | `/ai/review` |
 | 3 | 증거 보강 후 재검토, 최초 신고 확정 | `POST /reports/{id}/submit` (3일·5일 차 일정 등록) | 재검토 때 `/ai/review` |
 | 4 | 날짜 진행 (3일·5일 차) | Backend 시뮬레이션 | |

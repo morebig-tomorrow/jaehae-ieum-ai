@@ -71,7 +71,7 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 - Agent 1회 실행은 LLM 호출 1회와 코드 검증으로 끝낸다.
 - 구조화 출력: Responses API의 `client.responses.parse(text_format=<Pydantic 모델>)` 로 스키마가 검증된 객체(`output_parsed`)를 받는다. 응답 텍스트를 직접 파싱하지 않는다.
 - 모델이 거절(refusal)했거나 출력 토큰 한도로 응답이 잘렸는지(`status`, `incomplete_details`) 확인한다.
-- `reasoning.effort` 는 추론 모델일 때만 보낸다. 농민이 버튼을 누르고 기다리는 응답이라 속도를 우선한다.
+- `reasoning.effort` 는 추론 모델일 때만 보낸다. 신고인이 버튼을 누르고 기다리는 응답이라 속도를 우선한다.
 - 시간 초과, API 오류, 거절, 스키마 불일치는 모두 `success=false`, `next_action=MANUAL_INPUT` 으로 바꾼다. 오류 코드는 [docs/api-contract.md](docs/api-contract.md)에 있다.
 - 프롬프트는 `app/prompts/<agent>.py` 의 상수로 두고 [domain-rules.md](.claude/rules/domain-rules.md)를 반영한다.
 - LLM 입력에 이름·주소 같은 개인정보를 넣지 않는다. 계약에서도 받지 않는다.
