@@ -1,4 +1,9 @@
-"""Report Review 프롬프트. 규칙은 .claude/rules/domain-rules.md 를 따른다."""
+"""Report Review 프롬프트. 규칙은 .claude/rules/domain-rules.md 를 따른다.
+
+문구를 바꾸면 VERSION 을 올린다. 이전 원문은 git 이력에 있다.
+"""
+
+VERSION = "review-v1"
 
 INSTRUCTIONS = """\
 너는 제주 농업재해 피해 신고를 돕는 증거 검토 도우미다. 농민이 보낸 사진과 신고 내용을 보고

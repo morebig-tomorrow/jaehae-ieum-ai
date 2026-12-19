@@ -1,7 +1,8 @@
 """/ai/review 를 실제 OpenAI로 한 번 실행해 본다. (실제 API 호출, 소액 과금)
 
-.env 의 OPENAI_API_KEY, OPENAI_MODEL 을 쓴다. 사진 경로를 주면 시연 사례의 사진을
-그 파일로 바꿔 보낸다. 주지 않으면 자리 표시용 8x8 사진이 그대로 간다.
+.env 의 OPENAI_API_KEY, OPENAI_MODEL 을 쓴다. LLM_LOG_DIR 을 지정하면 호출 기록이
+JSONL로 남는다. 사진 경로를 주면 시연 사례의 사진을 그 파일로 바꿔 보낸다.
+주지 않으면 자리 표시용 8x8 사진이 그대로 간다.
 
     uv run python -m scripts.review_live_check
     uv run python -m scripts.review_live_check photo1.jpg photo2.jpg
@@ -9,6 +10,7 @@
 
 import asyncio
 import base64
+import logging
 import mimetypes
 import sys
 import time
@@ -42,6 +44,7 @@ async def main(paths: list[str]) -> None:
     response = await execute(
         req.report.report_id,
         lambda: review.run(req, settings),
+        agent="review",
         timeout_seconds=settings.agent_timeout_seconds,
         mode=settings.ai_mode,
     )
@@ -50,4 +53,6 @@ async def main(paths: list[str]) -> None:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     asyncio.run(main(sys.argv[1:]))

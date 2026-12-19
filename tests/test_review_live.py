@@ -22,8 +22,9 @@ class FakeLLM:
     def __init__(self, result=None, error=None):
         self.result, self.error, self.calls = result, error, []
 
-    async def structured(self, *, instructions, content, output_model):
+    async def structured(self, *, content, **kwargs):
         self.calls.append(content)
+        self.kwargs = kwargs
         if self.error:
             raise self.error
         return self.result
@@ -60,6 +61,7 @@ def test_live_sends_photos_with_ids_and_filters_result(live_client, fake_llm):
     captions = [c["text"] for c in content if c["type"] == "input_text"]
     assert all(any(f"[evidence_id: {i}]" in t for t in captions) for i in ids)
     assert "농민 추정값" in captions[0]
+    assert fake.kwargs["agent"] == "review" and fake.kwargs["prompt_version"] == "review-v1"
 
     result = body["result"]
     assert "EV-9999" not in result["observed_damage"][0]["evidence_ids"]
@@ -142,7 +144,12 @@ def _client_returning(response):
 )
 def test_llm_client_rejects_unusable_responses(response, code):
     call = _client_returning(response).structured(
-        instructions="", content=[], output_model=ReviewAnalysis
+        agent="review",
+        report_id="R-1",
+        prompt_version="review-v1",
+        instructions="",
+        content=[],
+        output_model=ReviewAnalysis,
     )
     with pytest.raises(AgentError) as exc:
         asyncio.run(call)

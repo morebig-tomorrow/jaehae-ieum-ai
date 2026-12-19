@@ -6,7 +6,7 @@ from app.config import Settings
 from app.llm.client import get_llm_client
 from app.llm.images import evidence_content
 from app.mocks.review import mock_review
-from app.prompts.review import INSTRUCTIONS
+from app.prompts.review import INSTRUCTIONS, VERSION
 from app.schemas.common import DISASTER_LABELS, AIMode, NextAction, Quality
 from app.schemas.review import (
     EvidenceQualityItem,
@@ -45,7 +45,12 @@ async def _analyze_live(req: ReviewRequest, settings: Settings) -> ReviewAnalysi
     )
     content.append({"type": "input_text", "text": "위 신고와 사진을 기준에 맞게 검토하세요."})
     return await get_llm_client(settings).structured(
-        instructions=INSTRUCTIONS, content=content, output_model=ReviewAnalysis
+        agent="review",
+        report_id=req.report.report_id,
+        prompt_version=VERSION,
+        instructions=INSTRUCTIONS,
+        content=content,
+        output_model=ReviewAnalysis,
     )
 
 

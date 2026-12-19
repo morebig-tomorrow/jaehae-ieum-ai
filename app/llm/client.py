@@ -6,6 +6,7 @@ Responses API의 parse 로 Pydantic 모델에 맞춘 결과를 받는다.
 """
 
 import logging
+import time
 from functools import lru_cache
 
 import openai
@@ -13,6 +14,9 @@ from pydantic import BaseModel, ValidationError
 
 from app.agents.base import AgentError
 from app.config import Settings
+from app.llm import call_log
+from app.llm.call_log import LLMCallRecord
+from app.prompts import prompt_hash
 from app.schemas.common import ErrorCode
 
 logger = logging.getLogger(__name__)
@@ -31,9 +35,55 @@ class LLMClient:
         )
 
     async def structured[M: BaseModel](
-        self, *, instructions: str, content: list[dict], output_model: type[M]
+        self,
+        *,
+        agent: str,
+        report_id: str | None,
+        prompt_version: str,
+        instructions: str,
+        content: list[dict],
+        output_model: type[M],
     ) -> M:
-        """instructions 와 user content 를 보내고 output_model 형식의 결과를 받는다."""
+        """instructions 와 user content 를 보내고 output_model 형식의 결과를 받는다.
+
+        성공·실패와 관계없이 호출 로그(llm_call)를 남긴다.
+        """
+        s = self.settings
+        record = LLMCallRecord(
+            agent=agent,
+            report_id=report_id,
+            prompt_version=prompt_version,
+            prompt_hash=prompt_hash(instructions),
+            model=s.openai_model,
+            reasoning_effort=s.openai_reasoning_effort,
+        )
+        parsed: M | None = None
+        started = time.perf_counter()
+        try:
+            response = await self._call(instructions, content, output_model)
+            record.latency_ms = round((time.perf_counter() - started) * 1000)
+            record.model = response.model or record.model
+            record.response_id = response.id
+            record.set_usage(record.model, response.usage)
+            parsed = _check(response)
+            return parsed
+        except AgentError as e:
+            record.latency_ms = record.latency_ms or round((time.perf_counter() - started) * 1000)
+            record.result = e.code
+            raise
+        except Exception:
+            record.latency_ms = record.latency_ms or round((time.perf_counter() - started) * 1000)
+            record.result = ErrorCode.INTERNAL_ERROR
+            raise
+        finally:
+            call_log.write(
+                record,
+                log_dir=s.llm_log_dir,
+                content=content,
+                output=parsed.model_dump(mode="json") if parsed is not None else None,
+            )
+
+    async def _call(self, instructions: str, content: list[dict], output_model: type[BaseModel]):
         s = self.settings
         extra = (
             {"reasoning": {"effort": s.openai_reasoning_effort}}
@@ -41,7 +91,7 @@ class LLMClient:
             else {}
         )
         try:
-            response = await self._client.responses.parse(
+            return await self._client.responses.parse(
                 model=s.openai_model,
                 instructions=instructions,
                 input=[{"role": "user", "content": content}],
@@ -66,27 +116,19 @@ class LLMClient:
         except openai.APIConnectionError as e:
             raise AgentError(ErrorCode.LLM_ERROR, "AI 서버에 연결하지 못했습니다.") from e
 
-        usage = response.usage
-        logger.info(
-            "llm call model=%s status=%s in=%s out=%s id=%s",
-            response.model,
-            response.status,
-            usage.input_tokens if usage else None,
-            usage.output_tokens if usage else None,
-            response.id,
-        )
-        if response.status == "incomplete":
-            reason = response.incomplete_details.reason if response.incomplete_details else None
-            if reason == "content_filter":
-                raise AgentError(ErrorCode.LLM_REFUSAL, "AI가 요청 처리를 거절했습니다.")
-            raise AgentError(ErrorCode.SCHEMA_VALIDATION_FAILED, "AI 응답이 중간에 끊겼습니다.")
-        if _has_refusal(response):
+
+def _check(response):
+    """거절·잘림·스키마 불일치를 확인하고 파싱된 결과를 돌려준다."""
+    if response.status == "incomplete":
+        reason = response.incomplete_details.reason if response.incomplete_details else None
+        if reason == "content_filter":
             raise AgentError(ErrorCode.LLM_REFUSAL, "AI가 요청 처리를 거절했습니다.")
-        if response.output_parsed is None:
-            raise AgentError(
-                ErrorCode.SCHEMA_VALIDATION_FAILED, "AI 응답 형식이 올바르지 않습니다."
-            )
-        return response.output_parsed
+        raise AgentError(ErrorCode.SCHEMA_VALIDATION_FAILED, "AI 응답이 중간에 끊겼습니다.")
+    if _has_refusal(response):
+        raise AgentError(ErrorCode.LLM_REFUSAL, "AI가 요청 처리를 거절했습니다.")
+    if response.output_parsed is None:
+        raise AgentError(ErrorCode.SCHEMA_VALIDATION_FAILED, "AI 응답 형식이 올바르지 않습니다.")
+    return response.output_parsed
 
 
 def _has_refusal(response) -> bool:

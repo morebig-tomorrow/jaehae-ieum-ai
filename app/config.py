@@ -1,6 +1,7 @@
 """환경 변수 설정. 이름과 기본값은 .env.example, TECH.md 와 같게 유지한다."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr
@@ -29,6 +30,8 @@ class Settings(BaseSettings):
 
     image_max_edge_px: int = 2048
     image_fetch_timeout_seconds: float = 10
+
+    llm_log_dir: Path | None = None
 
     complexity_minutes_low: int = 30
     complexity_minutes_medium: int = 60

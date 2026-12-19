@@ -42,6 +42,7 @@ async def review_report(
     return await execute(
         req.report.report_id,
         lambda: review.run(req, settings),
+        agent="review",
         timeout_seconds=settings.agent_timeout_seconds,
         mode=settings.ai_mode,
     )
@@ -58,6 +59,7 @@ async def compare_evidence(
     return await execute(
         req.report.report_id,
         lambda: temporal.run(req, settings),
+        agent="temporal",
         timeout_seconds=settings.agent_timeout_seconds,
         mode=settings.ai_mode,
     )
@@ -74,6 +76,7 @@ async def plan_inspection(
     return await execute(
         req.report.report_id,
         lambda: plan.run(req, settings),
+        agent="plan",
         timeout_seconds=settings.agent_timeout_seconds,
         mode=settings.ai_mode,
     )
@@ -94,6 +97,7 @@ async def draft_document(
     return await execute(
         req.report.report_id,
         lambda: document.run(req, settings),
+        agent="document",
         timeout_seconds=settings.agent_timeout_seconds,
         mode=settings.ai_mode,
     )
