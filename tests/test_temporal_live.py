@@ -42,7 +42,7 @@ def test_live_sends_timeline_in_order_with_photos(live_client, fake_llm):
     assert [c["type"] for c in content].count("input_image") == n_photos
     assert "1,000㎡ → 1,800㎡ (신고인 추정값" in texts[0]
     assert fake.kwargs["agent"] == "temporal"
-    assert fake.kwargs["prompt_version"] == "temporal-v2"
+    assert fake.kwargs["prompt_version"] == "temporal-v3"
 
 
 def test_area_increase_forces_supplement_and_filters_ids(live_client, fake_llm):

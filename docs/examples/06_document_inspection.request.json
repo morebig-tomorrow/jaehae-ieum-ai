@@ -4,6 +4,7 @@
     "report_id": "JEJU-2026-0001",
     "disaster_event_id": "EVT-2026-JEJU-HAIL-1206",
     "disaster_type": "HAIL",
+    "disaster_name": "2026-12-06 제주 우박 (가상 시연 사례)",
     "disaster_occurred_at": "2026-12-06",
     "reported_at": "2026-12-07T10:30:00+09:00",
     "region": "남원읍",

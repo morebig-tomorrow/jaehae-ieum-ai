@@ -49,3 +49,24 @@ def test_invalid_request_returns_common_422(client):
     assert body["report_id"] == "JEJU-2026-0001"
     assert body["errors"][0]["code"] == "INVALID_REQUEST"
     assert body["errors"][0]["field"] == "observation"
+
+
+def test_unknown_disaster_type_from_backend_is_accepted(client):
+    """재해 유형은 Backend 재해 사건의 코드 그대로다. 목록 밖 코드도 422 없이 받는다."""
+    req = demo_data.review_request()
+    req.report.disaster_type = "TYPHOON"
+    req.report.disaster_name = "2026-09-10 제주 태풍"
+    res = _post(client, req)
+    assert res.status_code == 200 and res.json()["success"] is True
+
+
+def test_disaster_lines_show_event_and_fixed_type():
+    from app.agents.prompt_text import disaster_lines
+    from app.schemas.common import disaster_label
+
+    report = demo_data.review_request().report
+    lines = disaster_lines(report)
+    assert "- 재해 사건: 2026-12-06 제주 우박 (가상 시연 사례)" in lines
+    assert "- 재해 유형: 우박 (신고 때 정해진 값)" in lines
+    assert disaster_label("TYPHOON") == "TYPHOON"
+    assert disaster_label(None) == "미상"

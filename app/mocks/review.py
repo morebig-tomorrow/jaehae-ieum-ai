@@ -26,7 +26,8 @@ from app.schemas.review import (
     SatisfiedEvidence,
 )
 
-INITIAL_PHENOMENA: dict[DisasterType | None, list[tuple[str, str]]] = {
+# 재해 유형 코드는 Backend가 보낸 문자열이다. 목록 밖 코드는 FALLBACK_PHENOMENA 로 처리한다.
+INITIAL_PHENOMENA: dict[str, list[tuple[str, str]]] = {
     DisasterType.HAIL: [
         ("과피 상처", "과실 표면에 우박 충격으로 보이는 상처가 관찰됩니다."),
         ("과실 파손", "일부 과실이 갈라지거나 깨진 모습이 관찰됩니다."),

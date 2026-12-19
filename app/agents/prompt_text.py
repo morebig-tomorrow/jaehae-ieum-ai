@@ -4,7 +4,7 @@ from datetime import datetime
 
 from app.agents.formatting import OBSERVATION_TYPE_LABELS, area, symptoms_text
 from app.llm.images import evidence_caption
-from app.schemas.common import DISASTER_LABELS, Finding, ObservationInput, ReportInput
+from app.schemas.common import Finding, ObservationInput, ReportInput, disaster_label
 from app.schemas.temporal import TemporalResult
 
 
@@ -16,12 +16,20 @@ def ids_text(ids: list[str]) -> str:
     return ", ".join(ids) if ids else "없음"
 
 
+def disaster_lines(r: ReportInput) -> list[str]:
+    """신고 때 고른 재해 사건. AI가 바꾸거나 판정하지 않는 값이다."""
+    return [
+        f"- 재해 사건: {r.disaster_name or '미상'}",
+        f"- 재해 유형: {disaster_label(r.disaster_type)} (신고 때 정해진 값)",
+    ]
+
+
 def report_lines(r: ReportInput) -> list[str]:
     """신고 기본 정보. 개인정보는 계약에서부터 받지 않는다."""
     return [
         "## 신고 내용",
         f"- 신고 번호: {r.report_id}",
-        f"- 재해 유형: {DISASTER_LABELS[r.disaster_type] if r.disaster_type else '미상'}",
+        *disaster_lines(r),
         f"- 재해 발생일: {r.disaster_occurred_at or '미상'}",
         f"- 신고일: {date_text(r.reported_at)}",
         f"- 지역: {r.region or '미상'}",

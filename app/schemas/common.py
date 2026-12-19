@@ -27,6 +27,7 @@ class DisasterType(StrEnum):
     OTHER = "OTHER"
 
 
+# 화면·LLM 입력용 한글 이름. Backend가 보내는 재해 유형 코드는 이 목록 밖일 수도 있다.
 DISASTER_LABELS: dict[DisasterType, str] = {
     DisasterType.HAIL: "우박",
     DisasterType.FLOODING: "침수",
@@ -35,6 +36,13 @@ DISASTER_LABELS: dict[DisasterType, str] = {
     DisasterType.HEAVY_RAIN: "집중호우",
     DisasterType.OTHER: "기타",
 }
+
+
+def disaster_label(code: str | None) -> str:
+    """재해 유형 코드의 한글 이름. 모르는 코드는 받은 그대로, 없으면 '미상'."""
+    if not code:
+        return "미상"
+    return DISASTER_LABELS.get(code, code)
 
 
 class PhotoSubject(StrEnum):
@@ -158,7 +166,13 @@ class ReportInput(BaseModel):
 
     report_id: str = Field(description="업무 번호, 예: JEJU-2026-0001")
     disaster_event_id: str | None = None
-    disaster_type: DisasterType | None = None
+    disaster_type: str | None = Field(
+        None,
+        description="신고 때 고른 재해 사건의 유형 코드 (예: HAIL). Backend 값을 그대로 받는다",
+    )
+    disaster_name: str | None = Field(
+        None, description="신고 때 고른 재해 사건 이름, 예: 2026-12-06 제주 우박"
+    )
     disaster_occurred_at: date | None = Field(None, description="재해 발생일")
     reported_at: datetime | None = Field(None, description="최초 신고 시각")
     region: str | None = Field(None, description="권역·읍면동, 예: 남원읍")
