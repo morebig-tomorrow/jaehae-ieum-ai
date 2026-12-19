@@ -6,9 +6,12 @@
 from datetime import date, datetime, timedelta, timezone
 
 from app.schemas.common import (
+    DamageItemInput,
+    DamageQuantity,
     DisasterType,
     EvidenceInput,
     EvidenceSource,
+    ItemEstimate,
     ObservationInput,
     ObservationType,
     PhotoSubject,
@@ -17,6 +20,7 @@ from app.schemas.common import (
 from app.schemas.document import (
     ChecklistResult,
     ChecklistValue,
+    InspectedItem,
     InspectionDocumentRequest,
     InspectionInput,
     SupplementDocumentRequest,
@@ -50,7 +54,12 @@ def _evidence(
         captured_at=captured,
         subject=subject,
         source=source,
+        damage_item_no=1,
     )
+
+
+def _m2(value: float) -> DamageQuantity:
+    return DamageQuantity(value=value, unit="㎡")
 
 
 def report() -> ReportInput:
@@ -62,9 +71,14 @@ def report() -> ReportInput:
         disaster_occurred_at=date(2026, 12, 6),
         reported_at=_at(7, 10, 30),
         region="남원읍",
-        crop_type="노지감귤",
-        cultivation_area_m2=3300,
-        initial_damage_area_m2=1000,
+        damage_items=[
+            DamageItemInput(
+                item_no=1,
+                facility_name="노지감귤",
+                total_area_m2=3300,
+                reported_quantity=_m2(1000),
+            )
+        ],
     )
 
 
@@ -85,7 +99,7 @@ def initial_observation(reinforced: bool = False) -> ObservationInput:
         observed_at=_at(7, 9, 30),
         submitted_at=_at(7, 10, 30),
         description="감귤 표면이 상하고 일부 과실이 파손됨",
-        estimated_damage_area_m2=1000,
+        item_estimates=[ItemEstimate(item_no=1, reported_quantity=_m2(1000))],
         evidences=evidences,
     )
 
@@ -114,7 +128,7 @@ def day5_observation() -> ObservationInput:
         submitted_at=_at(11, 15, 30),
         description="상처 부위가 변색되고 일부 과실에서 부패가 의심됨. 낙과가 생김",
         symptoms=["변색", "부패 의심", "낙과"],
-        estimated_damage_area_m2=1800,
+        item_estimates=[ItemEstimate(item_no=1, reported_quantity=_m2(1800))],
         evidences=[
             _evidence("EV-0007", PhotoSubject.CLOSE_UP, _at(11, 14, 40)),
             _evidence("EV-0008", PhotoSubject.DAMAGE_ZONE, _at(11, 14, 45)),
@@ -179,10 +193,12 @@ def inspection_request() -> InspectionDocumentRequest:
                     item_id="C-01", label="농지 위치 및 작물 일치", value=ChecklistValue.MATCH
                 ),
                 ChecklistResult(
-                    item_id="C-03",
-                    label="실제 피해 면적 측정",
+                    item_id="C-03-01",
+                    label="① 노지감귤 실제 피해물량 측정",
                     measured_value=1650,
+                    measured_unit="㎡",
                     evidence_ids=["EV-1003"],
+                    damage_item_no=1,
                 ),
                 ChecklistResult(
                     item_id="S-01",
@@ -203,7 +219,11 @@ def inspection_request() -> InspectionDocumentRequest:
                     memo="낙과 일부가 수거되어 범위 확인 불가",
                 ),
             ],
-            inspected_damage_area_m2=1650,
+            item_results=[
+                InspectedItem(
+                    damage_item_no=1, inspected_quantity=_m2(1650), evidence_ids=["EV-1003"]
+                )
+            ],
             relevance_note="과피 상처 위치와 부패 부위가 일치하여 12/6 우박 피해와 관련성이 있음",
             needs_revision_of_previous=False,
             evidence_ids=["EV-1001", "EV-1002", "EV-1003"],

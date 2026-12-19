@@ -9,21 +9,22 @@
         "evidence_ids": [
           "EV-1001",
           "EV-1002"
-        ]
+        ],
+        "damage_item_no": null
       },
       {
-        "text": "현장 실측 피해 면적은 1,650㎡이며, 신고인 추정 면적(1,800㎡)과 구분하여 기재합니다.",
+        "text": "① 노지감귤의 현장 실측 피해물량은 1,650㎡이며, 신고인 추정 피해물량(1,800㎡)과 구분하여 기재합니다.",
         "basis": "FIELD_CONFIRMED",
         "evidence_ids": [
-          "EV-1001",
-          "EV-1002",
           "EV-1003"
-        ]
+        ],
+        "damage_item_no": 1
       },
       {
         "text": "재해 관련성 검토: 과피 상처 위치와 부패 부위가 일치하여 12/6 우박 피해와 관련성이 있음.",
         "basis": "FIELD_CONFIRMED",
-        "evidence_ids": []
+        "evidence_ids": [],
+        "damage_item_no": null
       }
     ],
     "document_type": "INSPECTION_REGISTER",
@@ -31,7 +32,8 @@
       {
         "item_id": "S-05",
         "label": "낙과 확인",
-        "reason": "낙과 일부가 수거되어 범위 확인 불가"
+        "reason": "낙과 일부가 수거되어 범위 확인 불가",
+        "damage_item_no": null
       }
     ],
     "evidence_ids": [

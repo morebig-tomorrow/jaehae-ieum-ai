@@ -1,7 +1,7 @@
 """Inspection/Planning: 공통 체크리스트(코드) + 사례별 항목·복잡도(LLM/Mock)."""
 
-from app.agents.base import evidence_ids_of, keep_known_evidence_ids
-from app.agents.formatting import sort_observations
+from app.agents.base import evidence_ids_of, keep_known_refs
+from app.agents.formatting import item_label, sort_observations
 from app.agents.prompt_text import (
     finding_line,
     ids_text,
@@ -13,7 +13,7 @@ from app.config import Settings
 from app.llm.client import get_llm_client
 from app.mocks.plan import mock_plan
 from app.prompts.plan import INSTRUCTIONS, VERSION
-from app.schemas.common import AIMode, NextAction
+from app.schemas.common import AIMode, NextAction, ReportInput
 from app.schemas.plan import (
     ChecklistCategory,
     ChecklistInputType,
@@ -27,12 +27,42 @@ from app.schemas.plan import (
 )
 from app.schemas.review import ReviewResult
 
+MEASURE_ITEM_ID = "C-03"
+MEASURE_LABEL = "실제 피해물량 측정"
 COMMON_CHECKLIST: list[tuple[str, str, ChecklistInputType]] = [
     ("C-01", "농지 위치 및 작물 일치", ChecklistInputType.MATCH),
     ("C-02", "최초 재해와의 관련성 검토", ChecklistInputType.TEXT),
-    ("C-03", "실제 피해 면적 측정", ChecklistInputType.MEASUREMENT_M2),
+    (MEASURE_ITEM_ID, MEASURE_LABEL, ChecklistInputType.MEASUREMENT),
     ("C-04", "현장 사진 촬영", ChecklistInputType.PHOTO),
 ]
+
+
+def common_checklist(report: ReportInput) -> list[ChecklistItem]:
+    """공통 항목. 피해물량 측정(C-03)은 피해 항목마다 C-03-01, C-03-02 … 로 만든다."""
+    items: list[ChecklistItem] = []
+    for item_id, label, input_type in COMMON_CHECKLIST:
+        if item_id == MEASURE_ITEM_ID and report.damage_items:
+            items += [
+                ChecklistItem(
+                    item_id=f"{MEASURE_ITEM_ID}-{d.item_no:02d}",
+                    category=ChecklistCategory.COMMON,
+                    label=f"{item_label(d)} {MEASURE_LABEL}",
+                    input_type=input_type,
+                    damage_item_no=d.item_no,
+                )
+                for d in report.damage_items
+            ]
+            continue
+        items.append(
+            ChecklistItem(
+                item_id=item_id,
+                category=ChecklistCategory.COMMON,
+                label=label,
+                input_type=input_type,
+            )
+        )
+    return items
+
 
 # 코드가 직접 정하는 사유. LLM이 같은 유형을 만들면 버린다.
 CODE_OWNED_REASONS = {PriorityReasonType.WAITING_DAYS, PriorityReasonType.ADMIN_URGENT}
@@ -83,12 +113,10 @@ async def run(req: PlanRequest, settings: Settings) -> tuple[PlanResult, NextAct
         analysis = mock_plan(req)
     else:
         analysis = await _analyze_live(req, settings)
-    analysis = keep_known_evidence_ids(analysis, evidence_ids_of(req.observations))
+    item_nos = [i.item_no for i in req.report.damage_items]
+    analysis = keep_known_refs(analysis, evidence_ids_of(req.observations), item_nos)
 
-    checklist = [
-        ChecklistItem(item_id=item_id, category=ChecklistCategory.COMMON, label=label, input_type=t)
-        for item_id, label, t in COMMON_CHECKLIST
-    ]
+    checklist = common_checklist(req.report)
     checklist += [
         ChecklistItem(
             item_id=f"S-{i:02d}",
@@ -97,6 +125,7 @@ async def run(req: PlanRequest, settings: Settings) -> tuple[PlanResult, NextAct
             input_type=item.input_type,
             reason=item.reason,
             evidence_ids=item.evidence_ids,
+            damage_item_no=item.damage_item_no,
         )
         for i, item in enumerate(analysis.case_checklist, start=1)
     ]

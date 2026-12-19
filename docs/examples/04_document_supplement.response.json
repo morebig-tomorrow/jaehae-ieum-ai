@@ -11,7 +11,8 @@
           "EV-0007",
           "EV-0008",
           "EV-0009"
-        ]
+        ],
+        "damage_item_no": null
       },
       {
         "text": "추가 사진에서 '부패 의심' 현상이 새롭게 관찰되어 피해 확대 가능성이 있습니다.",
@@ -20,17 +21,20 @@
           "EV-0007",
           "EV-0008",
           "EV-0009"
-        ]
+        ],
+        "damage_item_no": null
       },
       {
         "text": "낙과는 신고인이 추가로 신고한 내용으로 사진만으로는 범위를 확인할 수 없습니다.",
         "basis": "FARMER_REPORTED",
-        "evidence_ids": []
+        "evidence_ids": [],
+        "damage_item_no": null
       },
       {
-        "text": "신고인 추정 피해 면적이 1,000㎡에서 1,800㎡로 바뀌었으나 공식 확인값이 아니므로 현장 확인이 필요합니다.",
+        "text": "① 노지감귤의 신고인 추정 피해물량이 1,000㎡에서 1,800㎡로 바뀌었으나 공식 확인값이 아니므로 현장 확인이 필요합니다.",
         "basis": "FARMER_REPORTED",
-        "evidence_ids": []
+        "evidence_ids": [],
+        "damage_item_no": 1
       }
     ],
     "recommendation": "추가 피해 현상과 피해 범위를 현장에서 확인할 것을 권장합니다.",

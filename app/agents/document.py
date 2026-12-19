@@ -3,8 +3,8 @@
 고정 필드(신고 정보, 면적, 체크리스트 결과)는 Backend가 템플릿에 매핑한다.
 """
 
-from app.agents.base import evidence_ids_of, keep_known_evidence_ids
-from app.agents.formatting import area, sort_observations
+from app.agents.base import evidence_ids_of, keep_known_refs
+from app.agents.formatting import item_label, item_no_text, quantity, sort_observations
 from app.agents.prompt_text import (
     date_text,
     ids_text,
@@ -20,6 +20,7 @@ from app.schemas.common import AIMode, NextAction
 from app.schemas.document import (
     ChecklistResult,
     ChecklistValue,
+    InspectedItem,
     InspectionDocumentRequest,
     InspectionDocumentResult,
     InspectionDraft,
@@ -31,13 +32,14 @@ from app.schemas.document import (
 
 
 def supplement_report_text(req: SupplementDocumentRequest) -> str:
-    """신고 내용과 신고인 추정 면적 변화(temporal 결과의 코드 계산값)."""
-    change = req.temporal_result.area_change
+    """신고 내용과 항목별 신고인 추정 피해물량 변화(temporal 결과의 코드 계산값)."""
     lines = report_lines(req.report)
-    lines.append(
-        f"- 신고인 추정 피해 면적 변화: {area(change.before_m2)} → {area(change.after_m2)}"
-        " (신고인 추정값, 공식 확인값 아님)"
-    )
+    lines.append("- 항목별 신고인 추정 피해물량 변화 (신고인 추정값, 공식 확인값 아님):")
+    lines += [
+        f"  - {c.damage_item_no}번 {item_no_text(c.damage_item_no)} "
+        f"{c.facility_name or '시설명 미상'}: {quantity(c.before)} → {quantity(c.after)}"
+        for c in req.temporal_result.area_changes
+    ]
     return "\n".join(lines)
 
 
@@ -74,11 +76,20 @@ def _checklist_line(r: ChecklistResult) -> str:
     if r.value is not None:
         parts.append(CHECKLIST_VALUE_LABELS[r.value])
     if r.measured_value is not None:
-        parts.append(f"측정값 {area(r.measured_value)}")
+        parts.append(f"측정값 {r.measured_value:,g}{r.measured_unit or '(단위 미상)'}")
     if not parts:
         parts.append("미입력")
     memo = f", 메모: {r.memo}" if r.memo else ""
     return f"- {r.item_id} {r.label}: {', '.join(parts)}{memo} (사진: {ids_text(r.evidence_ids)})"
+
+
+def _inspected_line(req: InspectionDocumentRequest, r: InspectedItem) -> str:
+    item = next((d for d in req.report.damage_items if d.item_no == r.damage_item_no), None)
+    name = item_label(item) if item else item_no_text(r.damage_item_no)
+    return (
+        f"- {r.damage_item_no}번 {name}: {quantity(r.inspected_quantity)}"
+        f" (사진: {ids_text(r.evidence_ids)})"
+    )
 
 
 def inspection_text(req: InspectionDocumentRequest, unconfirmed: list[UnconfirmedItem]) -> str:
@@ -89,7 +100,8 @@ def inspection_text(req: InspectionDocumentRequest, unconfirmed: list[Unconfirme
         f"- 조사일: {date_text(ins.inspected_at)}",
         "- 체크리스트:",
         *(f"  {_checklist_line(r)}" for r in ins.checklist_results),
-        f"- 현장 실측 피해 면적: {area(ins.inspected_damage_area_m2)} (현장 실측값)",
+        "- 항목별 현장 실측 피해물량 (현장 실측값, 확정 피해물량 아님):",
+        *(f"  {_inspected_line(req, i)}" for i in ins.item_results),
         f"- 피해 범위 메모: {ins.damage_scope_note or '없음'}",
         f"- 재해 관련성 검토 메모(조사자): {ins.relevance_note or '없음'}",
         f"- 기타 메모: {ins.notes or '없음'}",
@@ -129,17 +141,32 @@ def unconfirmed_items(req: InspectionDocumentRequest) -> list[UnconfirmedItem]:
             item_id=r.item_id,
             label=r.label,
             reason=r.memo or "현장에서 확인할 수 없음",
+            damage_item_no=r.damage_item_no,
         )
         for r in ins.checklist_results
         if r.value == ChecklistValue.UNABLE_TO_CONFIRM
     ]
     items += [
-        UnconfirmedItem(item_id=r.item_id, label=r.label, reason="미입력")
+        UnconfirmedItem(
+            item_id=r.item_id, label=r.label, reason="미입력", damage_item_no=r.damage_item_no
+        )
         for r in ins.checklist_results
         if r.value is None and r.measured_value is None
     ]
-    if ins.inspected_damage_area_m2 is None:
-        items.append(UnconfirmedItem(label="실제 피해 면적", reason="미측정"))
+    measured = {
+        r.damage_item_no
+        for r in ins.item_results
+        if r.inspected_quantity is not None and r.inspected_quantity.value is not None
+    }
+    items += [
+        UnconfirmedItem(
+            label=f"{item_label(d)} 실제 피해물량", reason="미측정", damage_item_no=d.item_no
+        )
+        for d in req.report.damage_items
+        if d.item_no not in measured
+    ]
+    if not req.report.damage_items and not measured:
+        items.append(UnconfirmedItem(label="실제 피해물량", reason="미측정"))
     return items
 
 
@@ -151,7 +178,7 @@ async def _supplement(
         draft = mock_supplement(req)
     else:
         draft = await _supplement_live(req, settings)
-    draft = keep_known_evidence_ids(draft, allowed)
+    draft = keep_known_refs(draft, allowed, [i.item_no for i in req.report.damage_items])
     return SupplementDocumentResult(
         **dict(draft),
         evidence_ids=[e.evidence_id for e in req.current_observation.evidences],
@@ -164,12 +191,13 @@ async def _inspection(
     ins = req.inspection
     allowed = evidence_ids_of(req.observations) + ins.evidence_ids
     allowed += [i for r in ins.checklist_results for i in r.evidence_ids]
+    allowed += [i for r in ins.item_results for i in r.evidence_ids]
     unconfirmed = unconfirmed_items(req)
     if settings.ai_mode == AIMode.MOCK:
         draft = mock_inspection(req)
     else:
         draft = await _inspection_live(req, settings, unconfirmed)
-    draft = keep_known_evidence_ids(draft, allowed)
+    draft = keep_known_refs(draft, allowed, [i.item_no for i in req.report.damage_items])
     return InspectionDocumentResult(
         **dict(draft),
         unconfirmed_items=unconfirmed,

@@ -2,9 +2,9 @@
 
 from datetime import datetime
 
-from app.agents.base import keep_known_evidence_ids
-from app.agents.formatting import area, symptoms_text
-from app.agents.prompt_text import disaster_lines
+from app.agents.base import keep_known_refs
+from app.agents.formatting import symptoms_text
+from app.agents.prompt_text import damage_item_lines, disaster_lines, estimate_lines
 from app.config import Settings
 from app.llm.client import get_llm_client
 from app.llm.images import evidence_content
@@ -33,11 +33,8 @@ def report_text(req: ReviewRequest) -> str:
         f"- 신고일: {_date(r.reported_at)}",
         f"- 관찰일(이번 사진을 올린 날): {_date(obs.observed_at)}",
         f"- 지역: {r.region or '미상'}",
-        f"- 작물: {r.crop_type or '미상'}",
-        f"- 경작 면적: {area(r.cultivation_area_m2) if r.cultivation_area_m2 else '미상'}",
-        f"- 신고인 추정 피해 면적: "
-        f"{area(obs.estimated_damage_area_m2) if obs.estimated_damage_area_m2 else '미상'}"
-        " (신고인 추정값, 공식 확인값 아님)",
+        *damage_item_lines(r),
+        *estimate_lines(obs),
         f"- 신고인 설명: {obs.description or '없음'}",
         f"- 신고인이 고른 증상: {symptoms_text(obs)}",
         f"- 첨부 사진: {len(obs.evidences)}장",
@@ -89,7 +86,8 @@ async def run(req: ReviewRequest, settings: Settings) -> tuple[ReviewResult, Nex
     else:
         analysis = await _analyze_live(req, settings)
     ids = [e.evidence_id for e in req.observation.evidences]
-    analysis = align_evidence_quality(keep_known_evidence_ids(analysis, ids), ids)
+    item_nos = [i.item_no for i in req.report.damage_items]
+    analysis = align_evidence_quality(keep_known_refs(analysis, ids, item_nos), ids)
 
     result = ReviewResult(**dict(analysis))
     if result.missing_evidence:

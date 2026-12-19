@@ -136,3 +136,39 @@ def keep_known_evidence_ids[M: BaseModel](model: M, allowed: Iterable[str]) -> M
     if dropped:
         logger.warning("dropped unknown evidence ids: %s", sorted(dropped))
     return result
+
+
+def keep_known_item_nos[M: BaseModel](model: M, allowed: Iterable[int]) -> M:
+    """모델 안의 모든 damage_item_no 중 요청에 없던 번호를 null(신고 전체)로 바꾼다."""
+    allowed_set = set(allowed)
+
+    def clean(value):
+        if isinstance(value, BaseModel):
+            updates = {}
+            for name in type(value).model_fields:
+                current = getattr(value, name)
+                if name == "damage_item_no":
+                    if current is not None and current not in allowed_set:
+                        updates[name] = None
+                else:
+                    cleaned = clean(current)
+                    if cleaned is not current:
+                        updates[name] = cleaned
+            return value.model_copy(update=updates) if updates else value
+        if isinstance(value, list):
+            cleaned_list = [clean(v) for v in value]
+            if any(a is not b for a, b in zip(cleaned_list, value, strict=True)):
+                return cleaned_list
+        return value
+
+    result = clean(model)
+    if result is not model:
+        logger.warning("dropped unknown damage_item_no (allowed: %s)", sorted(allowed_set))
+    return result
+
+
+def keep_known_refs[M: BaseModel](
+    model: M, evidence_ids: Iterable[str], item_nos: Iterable[int]
+) -> M:
+    """요청에 없던 evidence_id 와 피해 항목 번호를 걸러낸다."""
+    return keep_known_item_nos(keep_known_evidence_ids(model, evidence_ids), item_nos)

@@ -2,7 +2,14 @@
 
 from datetime import datetime
 
-from app.agents.formatting import OBSERVATION_TYPE_LABELS, area, symptoms_text
+from app.agents.formatting import (
+    OBSERVATION_TYPE_LABELS,
+    area,
+    item_label,
+    item_no_text,
+    quantity,
+    symptoms_text,
+)
 from app.llm.images import evidence_caption
 from app.schemas.common import Finding, ObservationInput, ReportInput, disaster_label
 from app.schemas.temporal import TemporalResult
@@ -24,6 +31,20 @@ def disaster_lines(r: ReportInput) -> list[str]:
     ]
 
 
+def damage_item_lines(r: ReportInput) -> list[str]:
+    """신고서 피해내용 ①~⑩. 번호(item_no)를 damage_item_no 로 인용하게 한다."""
+    if not r.damage_items:
+        return ["- 피해 항목: 미입력"]
+    lines = ["- 피해 항목 (신고서 피해내용, 번호를 damage_item_no 로 쓴다):"]
+    for item in r.damage_items:
+        total = area(item.total_area_m2) if item.total_area_m2 is not None else "미상"
+        lines.append(
+            f"  - {item.item_no}번 {item_label(item)}: 총면적 {total}, "
+            f"신고 피해물량 {quantity(item.reported_quantity)} (신고인 추정값)"
+        )
+    return lines
+
+
 def report_lines(r: ReportInput) -> list[str]:
     """신고 기본 정보. 개인정보는 계약에서부터 받지 않는다."""
     return [
@@ -33,7 +54,15 @@ def report_lines(r: ReportInput) -> list[str]:
         f"- 재해 발생일: {r.disaster_occurred_at or '미상'}",
         f"- 신고일: {date_text(r.reported_at)}",
         f"- 지역: {r.region or '미상'}",
-        f"- 작물: {r.crop_type or '미상'}",
+        *damage_item_lines(r),
+    ]
+
+
+def estimate_lines(obs: ObservationInput) -> list[str]:
+    return [
+        f"- {e.item_no}번 {item_no_text(e.item_no)} 신고인 추정 피해물량: "
+        f"{quantity(e.reported_quantity)} (신고인 추정값)"
+        for e in obs.item_estimates
     ]
 
 
@@ -45,10 +74,7 @@ def observation_text(obs: ObservationInput, role: str) -> str:
         f"- 신고인 설명: {obs.description or '없음'}",
         f"- 신고인이 고른 증상: {symptoms_text(obs)}",
     ]
-    if obs.estimated_damage_area_m2 is not None:
-        lines.append(
-            f"- 신고인 추정 피해 면적: {area(obs.estimated_damage_area_m2)} (신고인 추정값)"
-        )
+    lines += estimate_lines(obs)
     lines.append(f"- 사진 {len(obs.evidences)}장:")
     lines += [f"  - {evidence_caption(e)}" for e in obs.evidences]
     return "\n".join(lines)

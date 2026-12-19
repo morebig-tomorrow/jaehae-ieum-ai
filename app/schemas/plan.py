@@ -30,7 +30,7 @@ class ChecklistCategory(StrEnum):
 class ChecklistInputType(StrEnum):
     MATCH = "MATCH"  # 일치 / 불일치 / 확인 불가
     PHENOMENON = "PHENOMENON"  # 확인 / 미확인 / 해당 없음
-    MEASUREMENT_M2 = "MEASUREMENT_M2"  # 면적 직접 측정
+    MEASUREMENT = "MEASUREMENT"  # 피해물량 직접 측정 (값 + 단위)
     TEXT = "TEXT"  # 메모
     PHOTO = "PHOTO"  # 현장 사진
 
@@ -42,6 +42,7 @@ class ChecklistItem(BaseModel):
     input_type: ChecklistInputType
     reason: str | None = None
     evidence_ids: list[str] = Field(default_factory=list)
+    damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class Complexity(StrEnum):
@@ -70,6 +71,7 @@ class CaseChecklistItem(BaseModel):
     input_type: ChecklistInputType
     reason: str
     evidence_ids: list[str] = Field(default_factory=list)
+    damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class PlanAnalysis(BaseModel):

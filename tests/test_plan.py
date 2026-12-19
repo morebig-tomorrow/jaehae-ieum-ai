@@ -6,15 +6,16 @@ from app.mocks.temporal import mock_temporal
 def _full_request():
     review = demo_data.review_request(reinforced=True)
     temporal = demo_data.temporal_request()
+    from app.agents.temporal import area_changes
     from app.schemas.review import ReviewResult
-    from app.schemas.temporal import AreaChange, TemporalResult
+    from app.schemas.temporal import TemporalResult
 
     review_result = ReviewResult(**dict(mock_review(review)))
     temporal_result = TemporalResult(
         **dict(mock_temporal(temporal)),
         current_observation_id="OBS-0003",
         compared_observation_ids=["OBS-0001", "OBS-0002"],
-        area_change=AreaChange(before_m2=1000, after_m2=1800),
+        area_changes=area_changes(temporal),
         evidence_ids=[],
     )
     return demo_data.plan_request(review_result, temporal_result)
@@ -30,7 +31,9 @@ def test_plan_checklist_and_minutes(client):
 
     assert body["success"] is True and body["next_action"] == "READY_FOR_ALLOCATION"
     ids = [c["item_id"] for c in result["checklist"]]
-    assert ids[:4] == ["C-01", "C-02", "C-03", "C-04"]
+    assert ids[:4] == ["C-01", "C-02", "C-03-01", "C-04"]
+    measure = result["checklist"][2]
+    assert measure["input_type"] == "MEASUREMENT" and measure["damage_item_no"] == 1
     assert all(i.startswith("S-") for i in ids[4:]) and len(ids) > 4
     expected = {"LOW": 30, "MEDIUM": 60, "HIGH": 90}[result["complexity"]]
     assert result["estimated_minutes"] == expected

@@ -50,7 +50,7 @@ def test_live_sends_photos_with_ids_and_filters_result(live_client, fake_llm):
     captions = [c["text"] for c in content if c["type"] == "input_text"]
     assert all(any(f"[evidence_id: {i}]" in t for t in captions) for i in ids)
     assert "신고인 추정값" in captions[0]
-    assert fake.kwargs["agent"] == "review" and fake.kwargs["prompt_version"] == "review-v4"
+    assert fake.kwargs["agent"] == "review" and fake.kwargs["prompt_version"] == "review-v5"
 
     result = body["result"]
     assert "EV-9999" not in result["observed_damage"][0]["evidence_ids"]

@@ -37,7 +37,12 @@ def test_inspection_register_opinion_and_unconfirmed(client):
 
     assert result["document_type"] == "INSPECTION_REGISTER"
     assert result["unconfirmed_items"] == [
-        {"item_id": "S-05", "label": "낙과 확인", "reason": "낙과 일부가 수거되어 범위 확인 불가"}
+        {
+            "item_id": "S-05",
+            "label": "낙과 확인",
+            "reason": "낙과 일부가 수거되어 범위 확인 불가",
+            "damage_item_no": None,
+        }
     ]
     text = " ".join(o["text"] for o in result["opinion"])
     assert "1,650㎡" in text and "1,800㎡" in text
@@ -58,6 +63,11 @@ def test_document_evidence_ids_come_from_request(client):
 
 def test_missing_area_is_listed_as_unconfirmed(client):
     req = demo_data.inspection_request()
-    req.inspection.inspected_damage_area_m2 = None
+    req.inspection.item_results = []
     items = _post(client, req).json()["result"]["unconfirmed_items"]
-    assert {"item_id": None, "label": "실제 피해 면적", "reason": "미측정"} in items
+    assert {
+        "item_id": None,
+        "label": "① 노지감귤 실제 피해물량",
+        "reason": "미측정",
+        "damage_item_no": 1,
+    } in items

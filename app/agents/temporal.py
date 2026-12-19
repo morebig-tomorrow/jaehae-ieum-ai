@@ -2,34 +2,54 @@
 
 from datetime import datetime
 
-from app.agents.base import evidence_ids_of, keep_known_evidence_ids
+from app.agents.base import evidence_ids_of, keep_known_refs
 from app.agents.formatting import (
     OBSERVATION_TYPE_LABELS,
-    area,
+    item_label,
+    quantity,
+    same_unit,
     sort_observations,
     symptoms_text,
 )
-from app.agents.prompt_text import disaster_lines
+from app.agents.prompt_text import damage_item_lines, disaster_lines
 from app.config import Settings
 from app.llm.client import get_llm_client
 from app.llm.images import evidence_content
 from app.mocks.temporal import mock_temporal
 from app.prompts.temporal import INSTRUCTIONS, VERSION
-from app.schemas.common import AIMode, NextAction, ObservationInput
+from app.schemas.common import AIMode, DamageQuantity, NextAction, ObservationInput
 from app.schemas.temporal import AreaChange, TemporalAnalysis, TemporalRequest, TemporalResult
 
 
-def area_change(req: TemporalRequest) -> AreaChange:
-    """신고인 추정 면적 변화. 이전 관찰의 가장 최근 값, 없으면 최초 신고 면적과 비교한다."""
-    before = next(
-        (
-            o.estimated_damage_area_m2
-            for o in reversed(sort_observations(req.previous_observations))
-            if o.estimated_damage_area_m2 is not None
-        ),
-        req.report.initial_damage_area_m2,
-    )
-    return AreaChange(before_m2=before, after_m2=req.current_observation.estimated_damage_area_m2)
+def _estimate(obs: ObservationInput, item_no: int) -> DamageQuantity | None:
+    return next((e.reported_quantity for e in obs.item_estimates if e.item_no == item_no), None)
+
+
+def area_changes(req: TemporalRequest) -> list[AreaChange]:
+    """피해 항목별 신고인 추정 피해물량 변화.
+
+    이전 관찰의 가장 최근 값, 없으면 최초 신고값과 비교한다.
+    단위가 같을 때만 늘었는지 판단하고, 단위를 환산하지 않는다.
+    """
+    previous = list(reversed(sort_observations(req.previous_observations)))
+    changes = []
+    for item in req.report.damage_items:
+        before = next(
+            (q for o in previous if (q := _estimate(o, item.item_no)) is not None),
+            item.reported_quantity,
+        )
+        after = _estimate(req.current_observation, item.item_no)
+        increased = after.value > before.value if same_unit(before, after) else None
+        changes.append(
+            AreaChange(
+                damage_item_no=item.item_no,
+                facility_name=item.facility_name,
+                before=before,
+                after=after,
+                increased=increased,
+            )
+        )
+    return changes
 
 
 def _date(value: datetime | None) -> str:
@@ -39,17 +59,18 @@ def _date(value: datetime | None) -> str:
 def report_text(req: TemporalRequest) -> str:
     """신고 정보와 코드가 계산한 신고인 추정 면적 변화. 개인정보는 계약에서부터 받지 않는다."""
     r = req.report
-    change = area_change(req)
     lines = [
         "## 신고 내용",
         *disaster_lines(r),
         f"- 재해 발생일: {r.disaster_occurred_at or '미상'}",
         f"- 신고일: {_date(r.reported_at)}",
         f"- 지역: {r.region or '미상'}",
-        f"- 작물: {r.crop_type or '미상'}",
-        f"- 신고인 추정 피해 면적 변화: {area(change.before_m2) if change.before_m2 else '미상'}"
-        f" → {area(change.after_m2) if change.after_m2 else '미상'}"
-        " (신고인 추정값, 공식 확인값 아님)",
+        *damage_item_lines(r),
+        "- 항목별 신고인 추정 피해물량 변화 (신고인 추정값, 공식 확인값 아님):",
+    ]
+    lines += [
+        f"  - {c.damage_item_no}번 {item_label(i)}: {quantity(c.before)} → {quantity(c.after)}"
+        for c, i in zip(area_changes(req), r.damage_items, strict=True)
     ]
     return "\n".join(lines)
 
@@ -96,25 +117,22 @@ async def run(req: TemporalRequest, settings: Settings) -> tuple[TemporalResult,
         analysis = mock_temporal(req)
     else:
         analysis = await _analyze_live(req, settings)
-    analysis = keep_known_evidence_ids(analysis, all_ids)
+    analysis = keep_known_refs(analysis, all_ids, [i.item_no for i in req.report.damage_items])
 
-    # 신고인 추정 면적이 늘면 AI 판단과 관계없이 보완을 권장한다.
-    change = area_change(req)
-    area_increased = (
-        change.before_m2 is not None
-        and change.after_m2 is not None
-        and change.after_m2 > change.before_m2
-    )
-    recommended = analysis.supplement_recommended or area_increased
+    # 어느 항목이든 신고인 추정 피해물량이 늘면 AI 판단과 관계없이 보완을 권장한다.
+    changes = area_changes(req)
+    increased = [c for c in changes if c.increased]
+    recommended = analysis.supplement_recommended or bool(increased)
     reason = analysis.supplement_reason
     if recommended and not reason:
-        reason = "신고인 추정 피해 면적이 늘었습니다."
+        names = ", ".join(f"{c.damage_item_no}번" for c in increased)
+        reason = f"신고인 추정 피해물량이 늘었습니다({names})."
 
     result = TemporalResult(
         **(dict(analysis) | {"supplement_recommended": recommended, "supplement_reason": reason}),
         current_observation_id=req.current_observation.observation_id,
         compared_observation_ids=[o.observation_id for o in req.previous_observations],
-        area_change=change,
+        area_changes=changes,
         evidence_ids=all_ids,
     )
     next_action = NextAction.CREATE_SUPPLEMENT_DRAFT if recommended else NextAction.RECORD_ONLY

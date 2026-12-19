@@ -9,7 +9,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import Finding, ObservationInput, ReportInput, ReviewItem
+from app.schemas.common import (
+    DamageQuantity,
+    Finding,
+    ObservationInput,
+    ReportInput,
+    ReviewItem,
+)
 
 
 class TemporalRequest(BaseModel):
@@ -57,10 +63,18 @@ class TemporalAnalysis(BaseModel):
 
 
 class AreaChange(BaseModel):
-    """신고인 추정 면적 변화. 공식 확인값이 아니다."""
+    """피해 항목 하나의 신고인 추정 피해물량 변화. 공식 확인값이 아니다.
 
-    before_m2: float | None
-    after_m2: float | None
+    단위가 서로 다르면 increased 는 null 이다. AI가 단위를 환산하지 않는다.
+    """
+
+    damage_item_no: int
+    facility_name: str | None = None
+    before: DamageQuantity | None = Field(
+        description="이전 관찰의 가장 최근 값, 없으면 최초 신고값"
+    )
+    after: DamageQuantity | None = Field(description="이번 관찰 값. 이번에 적지 않았으면 null")
+    increased: bool | None = Field(description="늘었는지. 비교할 수 없으면 null")
     source: Literal["FARMER_ESTIMATE"] = "FARMER_ESTIMATE"
     is_official: Literal[False] = False
 
@@ -70,5 +84,5 @@ class TemporalResult(TemporalAnalysis):
 
     current_observation_id: str = Field(description="이번에 분석한 관찰 ID")
     compared_observation_ids: list[str] = Field(description="비교에 쓴 이전 관찰 ID")
-    area_change: AreaChange
+    area_changes: list[AreaChange] = Field(description="피해 항목별 신고인 추정 피해물량 변화")
     evidence_ids: list[str] = Field(description="비교에 쓴 모든 사진 ID")
