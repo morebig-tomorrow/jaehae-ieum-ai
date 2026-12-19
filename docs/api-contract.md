@@ -1,6 +1,6 @@
 # API 계약 (Backend ↔ AI Service)
 
-> **v0.2 초안, Backend와 합의 전.** 바꾸면 이 문서와 `docs/examples/` 를 같은 PR에서 갱신하고 Backend에 알린다. 합의가 필요한 항목은 [open-decisions.md](../.claude/rules/open-decisions.md)에 있다.
+> **v0.3, Backend A·B와 합의 (2026-12-19, PR #1 코멘트).** 바꾸면 이 문서와 `docs/examples/` 를 같은 PR에서 갱신하고 Backend에 알린다. 남은 미결 사항은 [open-decisions.md](../.claude/rules/open-decisions.md)에 있다.
 >
 > Backend 저장소 [ARCHITECTURE.md](https://github.com/morebig-tomorrow/jaehae-ieum/blob/main/ARCHITECTURE.md) §7(AI Service 계약)의 요약을 필드 단위로 풀어 쓴 문서다.
 
@@ -14,7 +14,7 @@
 - 이름·주소 같은 개인정보는 받지 않는다. 위치는 권역(읍면동)까지만 받는다.
 - 필수 입력 검증은 Backend가 한다. AI Service는 비어 있는 값을 UNKNOWN으로 다룬다.
 - 같은 요청이라도 LLM 결과는 매번 조금 다를 수 있다. 결과 저장과 이력 관리는 Backend(AIAnalysis)가 한다.
-- Backend의 호출 제한 시간은 `AGENT_TIMEOUT_SECONDS`(기본 90초)보다 길게 잡는다.
+- Backend의 호출 제한 시간은 `AGENT_TIMEOUT_SECONDS`(기본 90초)보다 길게 잡는다. Backend는 100초로 둔다.
 
 ## 공통 응답
 
@@ -95,7 +95,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | `observed_at` | datetime? | 관찰 날짜 |
 | `submitted_at` | datetime? | 제출 시각 |
 | `description` | string? | 농민이 쓴 피해 내용 |
-| `symptoms` | string[] | 농민이 고른 증상 (예: `낙과`). 선택. Backend 데이터 계약에는 아직 없음 |
+| `symptoms` | string[] | 농민이 고른 증상 (예: `낙과`). 선택 |
 | `estimated_damage_area_m2` | number? | 농민 추정 면적 |
 | `evidences` | `EvidenceInput[]` | |
 
@@ -104,9 +104,9 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | 필드 | 타입 | 설명 |
 |---|---|---|
 | `evidence_id` | string | |
-| `image_url` | string | http(s) URL 또는 `data:image/...;base64,`. AI Service가 내려받을 수 있어야 한다 (전달 방식 미결) |
+| `image_url` | string | MVP는 data URL(`data:image/jpeg;base64,...` 또는 `data:image/png;base64,...`). Backend가 업로드를 JPEG/PNG로 제한한다. Object Storage가 정해지면 서명 URL(http(s))로 바꿀 수 있다 |
 | `captured_at` | datetime? | 촬영 시각 (EXIF). 제출 시각과 별개 |
-| `subject` | `PhotoSubject` | 촬영 대상. 기본 `UNKNOWN`. Backend 데이터 계약에는 아직 없음 |
+| `subject` | `PhotoSubject` | 촬영 대상. 기본 `UNKNOWN` |
 | `source` | `FARMER` \| `INSPECTOR` | |
 | `note` | string? | |
 
@@ -176,6 +176,8 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 ### `POST /ai/plan`: 현장조사 계획 (P0)
 
+최초 신고를 확정할 때 Backend B가 호출한다. 자료가 갱신될 때 다시 부를지는 미결이다.
+
 **요청**: `report`, `observations[]`(전체 타임라인), `review_result`(선택), `temporal_results[]`, `waiting_days`(선택, Backend 계산), `admin_urgent`(관리자가 인정한 시급성), `admin_urgency_note`(선택)
 
 **result**
@@ -244,6 +246,6 @@ P0에서는 호출하지 않는다. Backend가 신고 확정 때 3일·5일 차 
 
 **result**: `monitoring_required`, `reason`, `checkpoints[]`(`{day, tasks[], photo_targets[]}`), `disclaimer`
 
-- `day` 를 세는 기준일(신고일 또는 재해일)은 미결이다. 실제 날짜는 Backend가 계산한다.
+- `day` 는 신고 확정일을 1일 차로 센다 (12/07 확정이면 3일 차 12/09, 5일 차 12/11). Backend의 임시 기준이며 P1 구현 때 확정한다. 실제 날짜는 Backend가 계산한다.
 
 **next_action**: `SCHEDULE_MONITORING` / `NONE`

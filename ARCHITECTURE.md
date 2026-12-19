@@ -34,7 +34,6 @@ flowchart LR
     B2 -- "document" --> Client
     Client -- "HTTP" --> API
     API -- "vision" --> LLM
-    API -. "사진 조회 (방식 미결)" .-> Storage
     Backend --> DB
     Backend --> Storage
 ```
@@ -56,7 +55,7 @@ flowchart LR
 | 조사팀 배치 | Allocation Tool(결정적 규칙), 관리자 승인 | 건별 `estimated_minutes`, `priority_reasons` 제공 |
 | 문서 | 템플릿 고정 필드 매핑(신고 정보, 면적, 체크 결과), 버전 관리, 담당자 수정 | 의견 문장, 미확인 항목, 근거 ID |
 | 개인정보 | 보관. AI 입력에서 이름 등 불필요한 개인정보를 뺀다 | 이름·주소를 받지 않는다. 권역(읍면동)까지만 받는다 |
-| 사진 | Object Storage에 저장하고 DB에는 `storageKey` 만 둔다 | 요청의 URL로 내려받아 분석한다. 저장하지 않는다 |
+| 사진 | 저장하고, AI 호출 때 JPEG/PNG data URL로 담아 보낸다 (MVP) | 요청에 담긴 사진을 분석한다. 저장하지 않는다 |
 
 ## 3. Agent 구성
 
@@ -86,7 +85,7 @@ Backend ARCHITECTURE.md의 주요 흐름에서 AI Service가 불리는 지점이
 | 4 | 날짜 진행 (3일·5일 차) | Backend 시뮬레이션 | |
 | 5 | 추가 피해 기록 | `POST /reports/{id}/observations` → `POST /observations/{id}/analyze` | `/ai/temporal` → 보완 권장 시 `/ai/document` (보완 요청서) |
 | 6 | 관리자 보완 검토 | `PATCH /supplements/{id}` | |
-| 7 | 조사 계획, 배치안 생성·승인 | `GET /reports/{id}/inspection-plan`, `POST /allocations`, `POST /allocations/{id}/confirm` | `/ai/plan` (결과가 배치 규칙의 입력) |
+| 7 | 조사 계획, 배치안 생성·승인 | `GET /reports/{id}/inspection-plan`, `POST /allocations`, `POST /allocations/{id}/confirm` | `/ai/plan` (최초 신고 확정 때 호출, 결과가 배치 규칙의 입력) |
 | 8 | 현장조사 체크·측정·사진 | `POST /reports/{id}/inspections` | |
 | 9 | 조사대장 초안 생성, 담당자 검토 | `POST /reports/{id}/documents` | `/ai/document` (조사대장) |
 
