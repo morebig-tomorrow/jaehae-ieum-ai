@@ -13,6 +13,6 @@
 
 ## 팀 내부
 
-5. **OpenAI 모델과 공용 키**: 공급자는 OpenAI로 정했다. 사용할 모델 이름(이미지 입력·구조화 출력 지원)과 팀 공용 API 키를 정한다. Backend `TECH.md` 의 "LLM 미정"도 갱신을 요청한다.
+5. **OpenAI 공용 키**: 모델은 `gpt-6.2-sol` 로 정했다([TECH.md](../../TECH.md)). 팀 공용 API 키를 정한다. Backend `TECH.md` 의 "LLM 미정"도 갱신을 요청한다.
 6. **배포 위치**: Backend와 같은 서버에 둘지. 주소는 Backend의 `JAEHAE_AI_BASE_URL`(기본 `http://localhost:8000`)로 넘긴다.
 7. **Object Storage 도입 후 사진 전달**: Object Storage가 정해지면 data URL 대신 서명 URL로 바꿀지 다시 논의한다.

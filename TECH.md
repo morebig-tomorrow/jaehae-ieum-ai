@@ -10,7 +10,7 @@ AI Service의 기술 스택, 개발 환경, 설정, 기술 규약을 정리한�
 | 패키지 관리 | uv (`pyproject.toml`, `uv.lock`) | 확정 (이 저장소) |
 | 웹 프레임워크 | FastAPI, Uvicorn | 기본 제안 (Backend TECH.md와 같음) |
 | 스키마·검증 | Pydantic v2, pydantic-settings | 기본 제안 (Backend TECH.md와 같음) |
-| LLM | OpenAI (`openai` SDK 3.x, Responses API). 모델 이름은 미정 | 확정 (공급자) |
+| LLM | OpenAI (`openai` SDK 3.x, Responses API), 모델 `gpt-6.2-sol` | 확정 |
 | HTTP 클라이언트 | httpx (사진 다운로드, OpenAI SDK와 같은 라이브러리) | 확정 (이 저장소) |
 | 이미지 처리 | Pillow (회전 보정, 리사이즈) | 확정 (이 저장소) |
 | 테스트·린트 | pytest, FastAPI TestClient, ruff | 확정 (이 저장소) |
@@ -44,8 +44,8 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 |---|---|---|
 | `AI_MODE` | `mock` | `mock`: LLM 없이 시연용 응답 / `live`: LLM 호출 |
 | `OPENAI_API_KEY` | (없음) | OpenAI API 키 |
-| `OPENAI_MODEL` | (미정) | 이미지 입력과 구조화 출력을 지원하는 모델 |
-| `OPENAI_REASONING_EFFORT` | (비움) | 추론 모델일 때만 `low` / `medium` / `high`. 비우면 보내지 않는다 |
+| `OPENAI_MODEL` | (비움) | `gpt-6.2-sol` 을 쓴다. `.env.example` 에는 넣지 않고 각자 `.env` 에 적는다. 이미지 입력과 구조화 출력을 지원한다 |
+| `OPENAI_REASONING_EFFORT` | (비움) | `low` / `medium` / `high`. `gpt-6.2-sol` 은 `medium` 으로 시작한다. 비우면 보내지 않는다 |
 | `LLM_MAX_OUTPUT_TOKENS` | `16000` | |
 | `LLM_TIMEOUT_SECONDS` | `60` | LLM 요청 1회 제한 |
 | `LLM_MAX_RETRIES` | `2` | SDK 자동 재시도 횟수 |
