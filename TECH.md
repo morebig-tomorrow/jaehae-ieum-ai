@@ -36,7 +36,7 @@ uv run pytest                            # 테스트
 uv run ruff check . && uv run ruff format .   # 린트·포맷
 ```
 
-서버 포트와 배포 위치는 미결이다.
+기본 포트는 8000이다. Backend는 `JAEHAE_AI_BASE_URL`(기본 `http://localhost:8000`)로 AI Service를 부른다. 배포 위치는 미결이다.
 
 ## 3. 설정과 비밀값
 
@@ -73,10 +73,10 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 
 ### 사진 처리
 
-- 요청의 `image_url` 을 AI Service가 직접 내려받는다. URL 형태(서명 URL 또는 data URL)는 미결이다.
+- MVP에서 Backend는 사진을 `image_url` 에 JPEG/PNG data URL로 담아 보낸다. Object Storage가 정해지면 서명 URL로 바꿀 수 있으므로 http(s) URL도 내려받을 수 있게 둔다.
 - EXIF 회전을 보정하고 긴 변 2048px JPEG로 줄여 base64 data URL(`input_image`)로 보낸다.
 - 사진마다 앞에 `[evidence_id: ...] 촬영 대상, 촬영 시각` 텍스트를 붙여 모델이 근거를 ID로 인용하게 한다.
-- HEIC 처리 주체는 미결이다.
+- Backend가 업로드를 JPEG/PNG로 제한하므로 HEIC는 처리하지 않는다.
 
 ### 코드
 
