@@ -32,7 +32,8 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     ]
     body = exc.body if isinstance(exc.body, dict) else {}
     report = body.get("report") if isinstance(body.get("report"), dict) else {}
-    report_id = report.get("report_id")
+    # /ai/fruit-count 는 report_id 가 최상위에 있다.
+    report_id = report.get("report_id", body.get("report_id"))
     response = AIResponse[None](
         success=False,
         report_id=report_id if isinstance(report_id, str) else None,

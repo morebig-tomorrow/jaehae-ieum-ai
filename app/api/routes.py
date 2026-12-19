@@ -6,11 +6,12 @@ from fastapi import APIRouter, Body, Depends
 from pydantic import BaseModel
 
 from app import demo_data
-from app.agents import document, plan, review
+from app.agents import document, fruit_count, plan, review
 from app.agents.base import execute
 from app.config import Settings, get_settings
 from app.schemas.common import AIResponse
 from app.schemas.document import DocumentRequest, DocumentResult
+from app.schemas.fruit_count import FruitCountRequest, FruitCountResult
 from app.schemas.plan import PlanRequest, PlanResult
 from app.schemas.review import ReviewRequest, ReviewResult
 
@@ -81,6 +82,32 @@ async def draft_document(
         req.report.report_id,
         lambda: document.run(req, settings),
         agent="document",
+        timeout_seconds=settings.agent_timeout_seconds,
+        mode=settings.ai_mode,
+    )
+
+
+@router.post(
+    "/fruit-count",
+    response_model=AIResponse[FruitCountResult],
+    summary="표본 나무 낙과·착과 사진 카운트 (제안값)",
+)
+async def count_fruits(
+    req: Annotated[
+        FruitCountRequest,
+        Body(
+            openapi_examples=_examples(
+                sample=demo_data.fruit_count_request(),
+                retake=demo_data.fruit_count_request(retake=True),
+            )
+        ),
+    ],
+    settings: SettingsDep,
+):
+    return await execute(
+        req.report_id,
+        lambda: fruit_count.run(req, settings),
+        agent="fruit-count",
         timeout_seconds=settings.agent_timeout_seconds,
         mode=settings.ai_mode,
     )

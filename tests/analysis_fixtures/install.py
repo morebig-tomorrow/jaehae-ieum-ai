@@ -3,8 +3,9 @@
 from contextlib import ExitStack, contextmanager
 from unittest.mock import patch
 
-from app.agents import document, photo_analysis, plan, review
+from app.agents import document, fruit_count, photo_analysis, plan, review
 from tests.analysis_fixtures.document import mock_inspection
+from tests.analysis_fixtures.fruit_count import mock_count
 from tests.analysis_fixtures.plan import mock_plan
 from tests.analysis_fixtures.review import mock_photo_analysis, mock_review_summary
 
@@ -23,7 +24,11 @@ def use_analysis_fixtures():
     async def inspection_draft(req, settings, unconfirmed):
         return mock_inspection(req)
 
+    async def count(req, p, settings):
+        return mock_count(p)
+
     with ExitStack() as stack:
+        stack.enter_context(patch.object(fruit_count, "_count_live", count))
         stack.enter_context(patch.object(photo_analysis, "_analyze_live", photo))
         stack.enter_context(patch.object(review, "_summarize_live", summary))
         stack.enter_context(patch.object(plan, "_analyze_live", plan_analysis))

@@ -54,6 +54,27 @@ def evidence_caption(e: EvidenceInput) -> str:
     )
 
 
+async def load_image(
+    url: str | None, evidence_id: str, client: httpx.AsyncClient, max_edge_px: int
+) -> str:
+    """사진 한 장을 줄인 JPEG data URL로 바꾼다. 못 불러오면 IMAGE_LOAD_FAILED."""
+    try:
+        if url is None:
+            raise ValueError("image_url 이 없습니다.")
+        raw = await load_image_bytes(url, client)
+        return await asyncio.to_thread(to_jpeg_data_url, raw, max_edge_px)
+    except (
+        ValueError,
+        binascii.Error,
+        httpx.HTTPError,
+        UnidentifiedImageError,
+        OSError,
+    ) as exc:
+        raise AgentError(
+            ErrorCode.IMAGE_LOAD_FAILED, f"사진을 불러오지 못했습니다: {evidence_id}"
+        ) from exc
+
+
 async def evidence_content(
     evidences: list[EvidenceInput], *, max_edge_px: int, timeout_seconds: float
 ) -> list[dict]:
@@ -64,19 +85,7 @@ async def evidence_content(
     content: list[dict] = []
     async with httpx.AsyncClient(timeout=timeout_seconds) as client:
         for e in evidences:
-            try:
-                raw = await load_image_bytes(e.image_url, client)
-                image_url = await asyncio.to_thread(to_jpeg_data_url, raw, max_edge_px)
-            except (
-                ValueError,
-                binascii.Error,
-                httpx.HTTPError,
-                UnidentifiedImageError,
-                OSError,
-            ) as exc:
-                raise AgentError(
-                    ErrorCode.IMAGE_LOAD_FAILED, f"사진을 불러오지 못했습니다: {e.evidence_id}"
-                ) from exc
+            image_url = await load_image(e.image_url, e.evidence_id, client, max_edge_px)
             content.append({"type": "input_text", "text": evidence_caption(e)})
             content.append({"type": "input_image", "image_url": image_url, "detail": "high"})
     return content

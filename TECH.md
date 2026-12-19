@@ -34,6 +34,7 @@ cp .env.example .env                     # 로컬 설정
 uv run uvicorn app.main:app --reload     # 서버 실행 (app/main.py 추가 후)
 uv run pytest                            # 테스트
 uv run python -m scripts.review_live_check [CLOSE_UP=a.jpg ...] [--retake]  # review 실제 호출·시간 측정 (과금)
+uv run python -m scripts.fruit_count_live_check FRONT=a.jpg BACK=b.jpg GROUND=c.jpg  # 낙과·착과 카운트 실제 호출 (과금)
 uv run python -m scripts.document_live_check         # 조사대장 실제 호출 확인 (과금)
 uv run python -m scripts.plan_live_check             # 조사 계획 실제 호출 확인 (과금)
 uv run python -m scripts.flow_live_check             # review → plan → 조사대장 연속 실제 호출 (과금)
@@ -53,7 +54,7 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 | `LLM_TIMEOUT_SECONDS` | `60` | LLM 요청 1회 제한 |
 | `LLM_MAX_RETRIES` | `2` | SDK 자동 재시도 횟수 |
 | `AGENT_TIMEOUT_SECONDS` | `90` | Agent 1회 전체 제한. 넘으면 `LLM_TIMEOUT` |
-| `PHOTO_ANALYSIS_CONCURRENCY` | `4` | review 1단계에서 동시에 분석하는 사진 수 |
+| `PHOTO_ANALYSIS_CONCURRENCY` | `4` | review 1단계·fruit-count에서 동시에 분석하는 사진 수 |
 | `IMAGE_MAX_EDGE_PX` | `2048` | 사진 긴 변 최대 픽셀 |
 | `IMAGE_FETCH_TIMEOUT_SECONDS` | `10` | 사진 다운로드 제한 |
 | `LLM_LOG_DIR` | (비움) | 지정하면 LLM 호출 기록을 이 폴더에 JSONL로 저장한다. 비우면 저장하지 않는다 |
@@ -68,7 +69,7 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 
 ### LLM 호출
 
-- Agent 1회 실행은 LLM 호출 1회와 코드 검증으로 끝낸다.
+- Agent 1회 실행은 단계마다 LLM 호출 1회와 코드 검증으로 끝낸다. 사진 단위 단계(review 1단계, fruit-count)는 사진마다 1회씩 동시에 부른다.
 - 구조화 출력: Responses API의 `client.responses.parse(text_format=<Pydantic 모델>)` 로 스키마가 검증된 객체(`output_parsed`)를 받는다. 응답 텍스트를 직접 파싱하지 않는다.
 - 모델이 거절(refusal)했거나 출력 토큰 한도로 응답이 잘렸는지(`status`, `incomplete_details`) 확인한다.
 - `reasoning.effort` 는 추론 모델일 때만 보낸다. 신고인이 버튼을 누르고 기다리는 응답이라 속도를 우선한다.

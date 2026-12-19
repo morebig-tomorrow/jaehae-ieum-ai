@@ -1,6 +1,6 @@
 # API 계약 (Backend ↔ AI Service)
 
-> **v0.10 초안 (2026-12-20, 구현 전·Backend B 합의 전)**: 현장조사 표본 나무의 낙과·착과 수를 사진으로 세어 제안하는 `POST /ai/fruit-count` 를 추가한다(P1, Figma 현장조사 모바일 08-2). AI 값은 조사자 확인 전 제안값이며 실측값과 다른 필드에 저장한다. **MVP는 멀티모달 LLM으로 세고, 실제 서비스는 실제 데이터로 학습한 영상처리(객체 검출) 모델로 바꾼다.** 계약은 세는 방식과 무관하게 두어 엔진을 바꿔도 Backend·웹이 바뀌지 않게 한다. `next_action` 에 `CONFIRM_MEASUREMENT` 를 추가한다. 다른 엔드포인트는 바뀌지 않는다.
+> **v0.10 (2026-12-20, AI 쪽 구현 완료·Backend B 합의 전)**: 현장조사 표본 나무의 낙과·착과 수를 사진으로 세어 제안하는 `POST /ai/fruit-count` 를 추가한다(P1, Figma 현장조사 모바일 08-2). AI 값은 조사자 확인 전 제안값이며 실측값과 다른 필드에 저장한다. **MVP는 멀티모달 LLM으로 세고, 실제 서비스는 실제 데이터로 학습한 영상처리(객체 검출) 모델로 바꾼다.** 계약은 세는 방식과 무관하게 두어 엔진을 바꿔도 Backend·웹이 바뀌지 않게 한다. `next_action` 에 `CONFIRM_MEASUREMENT` 를 추가한다. 다른 엔드포인트는 바뀌지 않는다.
 >
 > v0.9 (2026-12-20, AI 쪽 구현 완료·Backend 합의 전): 사진 확인을 신고 초안 만들기로 합친다. 사진 등록 때는 AI를 부르지 않고, 신고 초안 만들기 버튼을 누를 때 `/ai/review` 가 사진마다 적합/부적합을 판정하고 적합한 사진의 분석 결과를 함께 돌려준다. 부적합 사진은 다시 찍게 하고, 다시 찍은 사진만 새로 분석한다. 이미 분석한 사진은 Backend가 이전 결과(`photo_analysis`)를 넘겨 해석에만 쓴다.
 > - 추가: `EvidenceInput.photo_analysis`, review 요청 `required_subjects`, review 결과 `photos[]`, `next_action` `RETAKE_PHOTOS`
@@ -252,7 +252,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 **next_action**: `READY_FOR_ALLOCATION`
 
-### `POST /ai/fruit-count`: 표본 나무 낙과·착과 사진 카운트 (P1, 초안)
+### `POST /ai/fruit-count`: 표본 나무 낙과·착과 사진 카운트 (P1)
 
 현장조사자가 표본 구역의 대표 나무를 찍을 때 Backend B가 부른다(나무 한 그루당 한 번). 사진에 보이는 낙과·착과 수를 세어 **제안값**으로 돌려준다. 조사자가 화면에서 확인·수정(+/-)한 값만 실측값이 된다.
 
@@ -270,6 +270,10 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | 실제 서비스 (P2) | 실제 데이터로 학습한 객체 검출 모델 | 과실마다 위치(`detections`)를 준다. 엔진을 바꿔도 아래 요청·응답 형식은 그대로다 |
 
 응답의 `counter` 에 어느 엔진으로 셌는지 남긴다. Backend는 이 값을 제안값과 함께 저장한다.
+
+MVP 실제 호출(gpt-6.2-sol, 세 장 동시): 8.5~25초, 1회 약 $0.03. 사진마다 추론 토큰이 400~700개 쓰여 사진 분석보다 느리다. 정확도는 실제 감귤 사진으로 아직 재지 않았다(미결 사항 4-b). 같은 나무 사진을 좌우만 뒤집어 보내도 40~44개로 10% 안팎 달라졌다.
+
+예시: `docs/examples/08_fruit_count.*`, `08_fruit_count_retake.*`
 
 **요청**
 
