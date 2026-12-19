@@ -33,3 +33,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# 프롬프트 문장은 줄 길이 제한에서 뺀다
+"app/prompts/*" = ["E501"]
