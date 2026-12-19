@@ -41,7 +41,7 @@ async def _step(name: str, report_id: str, run, settings: Settings) -> AIRespons
 
 
 async def main() -> None:
-    settings = Settings(ai_mode="live")
+    settings = Settings()
     report = demo_data.report()
     observation = demo_data.initial_observation(reinforced=True)
     print(f"model={settings.openai_model} effort={settings.openai_reasoning_effort}")

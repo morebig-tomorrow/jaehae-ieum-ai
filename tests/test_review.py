@@ -9,7 +9,7 @@ def test_initial_photos_request_more_evidence(client):
     req = demo_data.review_request()
     body = _post(client, req).json()
 
-    assert body["success"] is True and body["mode"] == "mock"
+    assert body["success"] is True and body["mode"] == "live"
     assert body["next_action"] == "REQUEST_MORE_EVIDENCE"
     missing = {m["type"] for m in body["result"]["missing_evidence"]}
     assert missing == {"WHOLE_TREE", "FIELD_OVERVIEW"}

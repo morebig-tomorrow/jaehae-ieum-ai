@@ -173,5 +173,5 @@
   },
   "next_action": "CREATE_SUPPLEMENT_DRAFT",
   "errors": [],
-  "mode": "mock"
+  "mode": "live"
 }

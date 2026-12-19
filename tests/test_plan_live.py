@@ -3,7 +3,7 @@
 import pytest
 
 from app.agents import plan
-from app.mocks.plan import mock_plan
+from tests.analysis_fixtures.plan import mock_plan
 from app.schemas.plan import Complexity, PriorityReason, PriorityReasonType
 from tests.fakes import FakeLLM
 from tests.test_plan import _full_request

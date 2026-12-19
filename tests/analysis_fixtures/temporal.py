@@ -1,7 +1,7 @@
 """Temporal Evidence Mock. 촬영 대상과 신고인이 고른 증상으로 시연용 비교 결과를 만든다."""
 
 from app.agents.formatting import josa
-from app.mocks.review import FALLBACK_PHENOMENA, INITIAL_PHENOMENA
+from tests.analysis_fixtures.review import FALLBACK_PHENOMENA, INITIAL_PHENOMENA
 from app.schemas.common import Certainty, Finding, FindingSource, PhotoSubject, ReviewItem
 from app.schemas.temporal import (
     ChangeType,

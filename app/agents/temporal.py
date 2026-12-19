@@ -15,9 +15,8 @@ from app.agents.prompt_text import damage_item_lines, disaster_lines
 from app.config import Settings
 from app.llm.client import get_llm_client
 from app.llm.images import evidence_content
-from app.mocks.temporal import mock_temporal
 from app.prompts.temporal import INSTRUCTIONS, VERSION
-from app.schemas.common import AIMode, DamageQuantity, NextAction, ObservationInput
+from app.schemas.common import DamageQuantity, NextAction, ObservationInput
 from app.schemas.temporal import AreaChange, TemporalAnalysis, TemporalRequest, TemporalResult
 
 
@@ -113,10 +112,7 @@ async def _analyze_live(req: TemporalRequest, settings: Settings) -> TemporalAna
 async def run(req: TemporalRequest, settings: Settings) -> tuple[TemporalResult, NextAction]:
     all_ids = evidence_ids_of([*req.previous_observations, req.current_observation])
 
-    if settings.ai_mode == AIMode.MOCK:
-        analysis = mock_temporal(req)
-    else:
-        analysis = await _analyze_live(req, settings)
+    analysis = await _analyze_live(req, settings)
     analysis = keep_known_refs(analysis, all_ids, [i.item_no for i in req.report.damage_items])
 
     # 어느 항목이든 신고인 추정 피해물량이 늘면 AI 판단과 관계없이 보완을 권장한다.

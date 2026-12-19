@@ -2,7 +2,7 @@
 
 from app import demo_data
 from app.agents.base import keep_known_item_nos
-from app.mocks.review import mock_review
+from tests.analysis_fixtures.review import mock_review
 from app.schemas.common import (
     DamageItemInput,
     DamageQuantity,

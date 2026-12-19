@@ -5,8 +5,8 @@ import pytest
 from app import demo_data
 from app.agents import document
 from app.agents.temporal import area_changes
-from app.mocks.document import mock_inspection, mock_supplement
-from app.mocks.temporal import mock_temporal
+from tests.analysis_fixtures.document import mock_inspection, mock_supplement
+from tests.analysis_fixtures.temporal import mock_temporal
 from app.schemas.temporal import TemporalResult
 from tests.fakes import FakeLLM
 

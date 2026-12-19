@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
         env_file=".env", extra="ignore", env_ignore_empty=True, frozen=True
     )
 
-    ai_mode: AIMode = AIMode.MOCK
+    ai_mode: ClassVar[AIMode] = AIMode.LIVE
 
     openai_api_key: SecretStr | None = None
     openai_model: str | None = None

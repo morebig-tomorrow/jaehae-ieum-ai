@@ -17,7 +17,7 @@ flowchart LR
         A["피해 신고·추적<br/>Backend A"]
         B1["보완 검토·배치<br/>Backend B"]
         B2["현장조사·조사대장<br/>Backend B"]
-        Client["AI Client<br/>공통 · Mock 전환"]
+        Client["AI Client<br/>공통 HTTP 클라이언트"]
     end
     subgraph AIS["AI Service (이 저장소)"]
         API["FastAPI<br/>/ai/*"]
@@ -38,7 +38,7 @@ flowchart LR
     Backend --> Storage
 ```
 
-- Backend의 모든 AI 호출은 `ai/` 모듈의 공통 AI Client를 거친다. AI Client는 실제 호출과 Mock을 설정으로 전환한다.
+- Backend의 모든 AI 호출은 `ai/` 모듈의 공통 AI Client를 거친다. AI Client는 AI Service를 HTTP로 호출한다.
 - AI Service는 요청을 받아 분석 결과만 돌려준다. DB가 없고 Backend를 거꾸로 호출하지 않는다.
 
 ## 2. Backend와의 경계
@@ -96,7 +96,7 @@ Backend ARCHITECTURE.md의 주요 흐름에서 AI Service가 불리는 지점이
 ```text
 요청 검증 (Pydantic, 형식 오류는 422)
   → 코드 계산 (항목별 피해물량 변화, 공통 체크리스트 등)
-  → 분석: AI_MODE=mock 이면 Mock, live 면 LLM 1회 호출
+  → 분석: LLM 1회 호출
   → evidence_id 필터 (요청에 없던 ID 제거)
   → 코드 보정 (예상 시간 환산, 미확인 항목 정리)
   → 공통 응답으로 감싸기 (mode 표시, 전체 제한 시간 적용, 실패 시 MANUAL_INPUT)
@@ -111,11 +111,10 @@ app/
 ├── api/routes.py   # /ai/* 라우터
 ├── schemas/        # 요청·응답 모델 (Backend와의 계약)
 ├── agents/         # base.py(공통 실행기) + review, temporal, plan, document
-├── mocks/          # Agent별 Mock 분석
 ├── llm/            # LLM 클라이언트, 사진 로드·리사이즈, 호출 로그·단가
 ├── prompts/        # Agent별 시스템 프롬프트와 버전
 └── demo_data.py    # 시연 사례 JEJU-2026-0001 (가상)
 tests/
 scripts/            # 예시 JSON 생성, LLM 연결 확인
-docs/examples/      # 요청·응답 예시. Backend AI Client의 Mock으로 같이 쓴다
+docs/examples/      # 요청·응답 예시. 계약 확인에 사용한다
 ```

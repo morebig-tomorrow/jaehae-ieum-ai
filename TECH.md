@@ -46,7 +46,6 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 
 | 이름 | 기본값 | 설명 |
 |---|---|---|
-| `AI_MODE` | `mock` | `mock`: LLM 없이 시연용 응답 / `live`: LLM 호출 |
 | `OPENAI_API_KEY` | (없음) | OpenAI API 키 |
 | `OPENAI_MODEL` | (비움) | `gpt-6.2-sol` 을 쓴다. `.env.example` 에는 넣지 않고 각자 `.env` 에 적는다. 이미지 입력과 구조화 출력을 지원한다 |
 | `OPENAI_REASONING_EFFORT` | (비움) | `low` / `medium` / `high`. `gpt-6.2-sol` 은 `medium` 으로 시작한다. 비우면 보내지 않는다 |
@@ -62,7 +61,7 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 - 이름과 기본값은 [.env.example](.env.example)과 같게 유지한다.
 - API 키는 환경 변수로만 넣는다. `.env` 는 커밋하지 않는다.
 - 로컬은 `.env` 의 `OPENAI_API_KEY`, 서버는 배포 환경의 비밀값으로 `OPENAI_API_KEY` 를 넣는다.
-- Mock 결과인지 실제 결과인지 응답의 `mode` 필드로 구분한다. Backend가 화면에서 구분해 보여줄 수 있게 하기 위함이다.
+- AI 응답의 `mode` 는 `live` 다. 모델 설정이나 호출에 문제가 생기면 공통 실패 응답을 반환한다.
 
 ## 4. 기술 규약
 
@@ -120,16 +119,15 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 | `app/schemas/` | 요청·응답 모델 (계약) | 로직 |
 | `app/agents/<agent>.py` | `run(req, settings)`. 코드 계산·보정 + 분석 호출 | LLM SDK 직접 호출 |
 | `app/agents/base.py` | 공통 실행기(제한 시간, 실패 → 공통 응답), `evidence_id` 필터 | |
-| `app/mocks/<agent>.py` | Mock 분석. 입력의 `evidence_id` 만 쓴다 | 고정 ID 하드코딩 |
 | `app/llm/` | LLM 클라이언트, 사진 로드·리사이즈 | 도메인 판단 |
 | `app/prompts/<agent>.py` | 시스템 프롬프트 상수 | |
 | `app/api/routes.py` | 라우팅, 의존성 주입 | 분석 로직 |
 
 ### 테스트
 
-- pytest와 FastAPI TestClient를 쓰고 Mock 모드가 기본이다. 시연 사례 데이터(`app/demo_data.py`)를 재사용한다.
+- pytest와 FastAPI TestClient를 쓰며 단위 테스트의 분석 응답은 테스트 환경에서만 대체한다. 시연 사례 데이터(`app/demo_data.py`)를 재사용한다.
 - 실제 LLM을 부르는 확인은 기본 테스트에 넣지 않는다(비용·시간). `scripts/` 에서 손으로 실행한다.
 
-### Mock 데이터 공유
+### API 계약 예시
 
-- `docs/examples/` 의 요청·응답 JSON을 Backend AI Client의 Mock으로 같이 쓴다. 계약을 바꾸면 같은 PR에서 예시도 다시 만든다.
+- `docs/examples/` 의 요청·응답 JSON을 Backend와의 계약 확인에 사용한다. 계약을 바꾸면 같은 PR에서 예시도 다시 만든다.
