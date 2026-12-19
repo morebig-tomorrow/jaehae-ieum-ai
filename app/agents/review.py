@@ -1,5 +1,7 @@
 """Report Review: 사진 관찰 현상, 증거 품질, 부족한 증거, 촬영 가이드."""
 
+from datetime import datetime
+
 from app.agents.base import keep_known_evidence_ids
 from app.agents.formatting import area
 from app.config import Settings
@@ -16,6 +18,10 @@ from app.schemas.review import (
 )
 
 
+def _date(value: datetime | None) -> str:
+    return value.date().isoformat() if value else "미상"
+
+
 def report_text(req: ReviewRequest) -> str:
     """신고 내용을 LLM 입력 문장으로 만든다. 개인정보는 계약에서부터 받지 않는다."""
     r, obs = req.report, req.observation
@@ -23,6 +29,8 @@ def report_text(req: ReviewRequest) -> str:
         "## 신고 내용",
         f"- 재해 유형: {DISASTER_LABELS[r.disaster_type] if r.disaster_type else '미상'}",
         f"- 재해 발생일: {r.disaster_occurred_at or '미상'}",
+        f"- 신고일: {_date(r.reported_at)}",
+        f"- 관찰일(이번 사진을 올린 날): {_date(obs.observed_at)}",
         f"- 지역: {r.region or '미상'}",
         f"- 작물: {r.crop_type or '미상'}",
         f"- 경작 면적: {area(r.cultivation_area_m2) if r.cultivation_area_m2 else '미상'}",
