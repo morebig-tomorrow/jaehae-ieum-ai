@@ -4,7 +4,7 @@ import pytest
 
 from app import demo_data
 from app.agents import document
-from app.mocks.document import mock_supplement
+from app.mocks.document import mock_inspection, mock_supplement
 from app.mocks.temporal import mock_temporal
 from app.schemas.temporal import TemporalResult
 from tests.fakes import FakeLLM
@@ -70,9 +70,33 @@ def test_supplement_live_filters_unknown_ids_and_adds_disclaimer(live_client, fa
     assert result["disclaimer"].startswith("AI가 작성한 초안입니다.")
 
 
-def test_inspection_live_not_implemented(live_client):
-    body = _post(live_client, demo_data.inspection_request()).json()
+def test_inspection_live_sends_field_results_as_text(live_client, fake_llm):
+    req = demo_data.inspection_request()
+    fake = fake_llm(result=mock_inspection(req))
 
-    assert body["success"] is False
-    assert body["next_action"] == "MANUAL_INPUT"
-    assert body["errors"][0]["code"] == "NOT_IMPLEMENTED"
+    body = _post(live_client, req).json()
+
+    assert body["success"] is True and body["mode"] == "live"
+    content = fake.calls[0]
+    assert {c["type"] for c in content} == {"input_text"}
+    text = "\n".join(c["text"] for c in content)
+    assert "## 관찰: OBS-0001" in text and "## 관찰: OBS-0003" in text
+    assert "1,800㎡ (농민 추정값)" in text
+    assert "현장 실측 피해 면적: 1,650㎡ (현장 실측값)" in text
+    assert "- S-05 낙과 확인: 확인 불가, 메모: 낙과 일부가 수거되어 범위 확인 불가" in text
+    assert "## 미확인 항목\n- 낙과 확인: 낙과 일부가 수거되어 범위 확인 불가" in text
+    assert fake.kwargs["prompt_version"] == "document-inspection-v1"
+
+
+def test_inspection_live_keeps_code_owned_parts(live_client, fake_llm):
+    req = demo_data.inspection_request()
+    draft = mock_inspection(req)
+    draft.opinion[0].evidence_ids.append("EV-9999")
+    fake_llm(result=draft)
+
+    result = _post(live_client, req).json()["result"]
+
+    assert all("EV-9999" not in o["evidence_ids"] for o in result["opinion"])
+    assert [u["item_id"] for u in result["unconfirmed_items"]] == ["S-05"]
+    assert result["evidence_ids"] == ["EV-1001", "EV-1002", "EV-1003"]
+    assert result["disclaimer"].startswith("AI가 작성한 초안입니다.")

@@ -1,13 +1,18 @@
-"""/ai/document 보완 요청서를 실제 OpenAI로 한 번 실행해 본다. (실제 API 호출, 소액 과금)
+"""/ai/document 를 실제 OpenAI로 한 번 실행해 본다. (실제 API 호출, 소액 과금)
 
 .env 의 OPENAI_API_KEY, OPENAI_MODEL 을 쓴다. LLM_LOG_DIR 을 지정하면 호출 기록이
-JSONL로 남는다. temporal 결과는 시연 사례의 Mock 결과를 쓰고, 사진은 보내지 않는다.
+JSONL로 남는다. 사진은 보내지 않는다.
+
+- 보완 요청서(기본): temporal 결과는 시연 사례의 Mock 결과를 쓴다.
+- 조사대장(inspection): 시연 사례의 12/13 현장조사 결과를 쓴다.
 
     uv run python -m scripts.document_live_check
+    uv run python -m scripts.document_live_check inspection
 """
 
 import asyncio
 import logging
+import sys
 import time
 
 from app import demo_data
@@ -16,12 +21,15 @@ from app.agents.base import execute
 from app.config import Settings
 
 
-async def main() -> None:
+async def main(kind: str) -> None:
     settings = Settings(ai_mode="live")
-    temporal_result, _ = await temporal.run(
-        demo_data.temporal_request(), Settings(_env_file=None, ai_mode="mock")
-    )
-    req = demo_data.supplement_request(temporal_result)
+    if kind == "inspection":
+        req = demo_data.inspection_request()
+    else:
+        temporal_result, _ = await temporal.run(
+            demo_data.temporal_request(), Settings(_env_file=None, ai_mode="mock")
+        )
+        req = demo_data.supplement_request(temporal_result)
 
     print(f"model={settings.openai_model} effort={settings.openai_reasoning_effort}")
     started = time.perf_counter()
@@ -39,4 +47,4 @@ async def main() -> None:
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    asyncio.run(main())
+    asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else "supplement"))

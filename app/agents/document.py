@@ -3,15 +3,22 @@
 고정 필드(신고 정보, 면적, 체크리스트 결과)는 Backend가 템플릿에 매핑한다.
 """
 
-from app.agents.base import AgentError, evidence_ids_of, keep_known_evidence_ids
-from app.agents.formatting import area
-from app.agents.prompt_text import observation_text, report_lines, temporal_result_text
+from app.agents.base import evidence_ids_of, keep_known_evidence_ids
+from app.agents.formatting import area, sort_observations
+from app.agents.prompt_text import (
+    date_text,
+    ids_text,
+    observation_text,
+    report_lines,
+    temporal_result_text,
+)
 from app.config import Settings
 from app.llm.client import get_llm_client
 from app.mocks.document import mock_inspection, mock_supplement
-from app.prompts import document_supplement
-from app.schemas.common import AIMode, ErrorCode, NextAction
+from app.prompts import document_inspection, document_supplement
+from app.schemas.common import AIMode, NextAction
 from app.schemas.document import (
+    ChecklistResult,
     ChecklistValue,
     InspectionDocumentRequest,
     InspectionDocumentResult,
@@ -52,8 +59,66 @@ async def _supplement_live(req: SupplementDocumentRequest, settings: Settings) -
     )
 
 
-async def _inspection_live(req: InspectionDocumentRequest, settings: Settings) -> InspectionDraft:
-    raise AgentError(ErrorCode.NOT_IMPLEMENTED, "실제 AI 분석은 아직 준비 중입니다.")
+CHECKLIST_VALUE_LABELS = {
+    ChecklistValue.MATCH: "일치",
+    ChecklistValue.MISMATCH: "불일치",
+    ChecklistValue.CONFIRMED: "확인",
+    ChecklistValue.NOT_CONFIRMED: "미확인",
+    ChecklistValue.NOT_APPLICABLE: "해당 없음",
+    ChecklistValue.UNABLE_TO_CONFIRM: "확인 불가",
+}
+
+
+def _checklist_line(r: ChecklistResult) -> str:
+    parts = []
+    if r.value is not None:
+        parts.append(CHECKLIST_VALUE_LABELS[r.value])
+    if r.measured_value is not None:
+        parts.append(f"측정값 {area(r.measured_value)}")
+    if not parts:
+        parts.append("미입력")
+    memo = f", 메모: {r.memo}" if r.memo else ""
+    return f"- {r.item_id} {r.label}: {', '.join(parts)}{memo} (사진: {ids_text(r.evidence_ids)})"
+
+
+def inspection_text(req: InspectionDocumentRequest, unconfirmed: list[UnconfirmedItem]) -> str:
+    """현장조사 결과와 코드가 정리한 미확인 항목."""
+    ins = req.inspection
+    lines = [
+        f"## 현장조사 결과: {ins.inspection_id}",
+        f"- 조사일: {date_text(ins.inspected_at)}",
+        "- 체크리스트:",
+        *(f"  {_checklist_line(r)}" for r in ins.checklist_results),
+        f"- 현장 실측 피해 면적: {area(ins.inspected_damage_area_m2)} (현장 실측값)",
+        f"- 피해 범위 메모: {ins.damage_scope_note or '없음'}",
+        f"- 재해 관련성 검토 메모(조사자): {ins.relevance_note or '없음'}",
+        f"- 기타 메모: {ins.notes or '없음'}",
+        f"- 현장 사진: {ids_text(ins.evidence_ids)}",
+        "## 미확인 항목",
+        *(f"- {u.label}: {u.reason}" for u in unconfirmed),
+    ]
+    if not unconfirmed:
+        lines.append("- 없음")
+    return "\n".join(lines)
+
+
+async def _inspection_live(
+    req: InspectionDocumentRequest, settings: Settings, unconfirmed: list[UnconfirmedItem]
+) -> InspectionDraft:
+    texts = ["\n".join(report_lines(req.report))]
+    texts += [observation_text(o, "관찰") for o in sort_observations(req.observations)]
+    texts += [
+        inspection_text(req, unconfirmed),
+        "위 기록과 현장조사 결과만으로 조사대장 의견 초안을 작성하세요.",
+    ]
+    return await get_llm_client(settings).structured(
+        agent="document",
+        report_id=req.report.report_id,
+        prompt_version=document_inspection.VERSION,
+        instructions=document_inspection.INSTRUCTIONS,
+        content=[{"type": "input_text", "text": t} for t in texts],
+        output_model=InspectionDraft,
+    )
 
 
 def unconfirmed_items(req: InspectionDocumentRequest) -> list[UnconfirmedItem]:
@@ -99,14 +164,15 @@ async def _inspection(
     ins = req.inspection
     allowed = evidence_ids_of(req.observations) + ins.evidence_ids
     allowed += [i for r in ins.checklist_results for i in r.evidence_ids]
+    unconfirmed = unconfirmed_items(req)
     if settings.ai_mode == AIMode.MOCK:
         draft = mock_inspection(req)
     else:
-        draft = await _inspection_live(req, settings)
+        draft = await _inspection_live(req, settings, unconfirmed)
     draft = keep_known_evidence_ids(draft, allowed)
     return InspectionDocumentResult(
         **dict(draft),
-        unconfirmed_items=unconfirmed_items(req),
+        unconfirmed_items=unconfirmed,
         evidence_ids=ins.evidence_ids,
     )
 
