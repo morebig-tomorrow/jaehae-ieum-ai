@@ -1,5 +1,44 @@
-"""/ai/* 라우터. 엔드포인트는 Agent별로 추가한다."""
+"""/ai/* 라우터. 각 엔드포인트는 Agent의 run() 을 공통 실행기로 감싸 호출한다."""
 
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Body, Depends
+from pydantic import BaseModel
+
+from app import demo_data
+from app.agents import review
+from app.agents.base import execute
+from app.config import Settings, get_settings
+from app.schemas.common import AIResponse
+from app.schemas.review import ReviewRequest, ReviewResult
 
 router = APIRouter(prefix="/ai", tags=["ai"])
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+def _examples(**models: BaseModel) -> dict:
+    return {
+        name: {"summary": f"시연 사례 {name}", "value": model.model_dump(mode="json")}
+        for name, model in models.items()
+    }
+
+
+@router.post("/review", response_model=AIResponse[ReviewResult], summary="신고서·사진 AI 사전검토")
+async def review_report(
+    req: Annotated[
+        ReviewRequest,
+        Body(
+            openapi_examples=_examples(
+                initial=demo_data.review_request(),
+                reinforced=demo_data.review_request(reinforced=True),
+            )
+        ),
+    ],
+    settings: SettingsDep,
+):
+    return await execute(
+        req.report.report_id,
+        lambda: review.run(req, settings),
+        timeout_seconds=settings.agent_timeout_seconds,
+        mode=settings.ai_mode,
+    )
