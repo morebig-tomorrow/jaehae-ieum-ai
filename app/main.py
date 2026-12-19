@@ -32,7 +32,8 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     ]
     body = exc.body if isinstance(exc.body, dict) else {}
     report = body.get("report") if isinstance(body.get("report"), dict) else {}
-    report_id = report.get("report_id")
+    # photo-check 는 report 없이 check_id 를 report_id 로 돌려준다
+    report_id = report.get("report_id", body.get("check_id"))
     response = AIResponse[None](
         success=False,
         report_id=report_id if isinstance(report_id, str) else None,

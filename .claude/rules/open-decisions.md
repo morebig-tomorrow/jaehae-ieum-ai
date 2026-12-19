@@ -8,9 +8,10 @@
 
 1. **체크리스트 `item_id` 체계**: 공통 `C-01`~`C-04`(피해물량 측정은 피해 항목마다 `C-03-01`, `C-03-02` …), 사례별 `S-01` 부터. 현장조사 입력 화면 값과 매핑한다.
 2. **서비스 간 호출 인증**: 내부망만 허용할지, 공유 토큰을 쓸지.
+3. **`/ai/photo-check` 계약 (v0.7, AI 쪽 구현 완료)**: Backend A와 정한다. (a) 요청을 `report` 없이 재해 사건 정보만 받는 형태로 할지, (b) `message` 를 화면에 그대로 쓸지 `issues` 로 Backend 고정 문구를 고를지, (c) 사진 확인 결과를 신고 검토(`/ai/review`) 때 재사용할지(지금은 같은 사진을 두 번 분석한다).
 
 ## 팀 내부
 
-3. **OpenAI 공용 키**: 모델은 `gpt-6.2-sol` 로 정했다([TECH.md](../../TECH.md)). 팀 공용 API 키를 정한다. Backend `TECH.md` 의 "LLM 미정"도 갱신을 요청한다.
-4. **배포 위치**: Backend와 같은 서버에 둘지. 주소는 Backend의 `JAEHAE_AI_BASE_URL`(기본 `http://localhost:8000`)로 넘긴다.
-5. **Object Storage 도입 후 사진 전달**: Object Storage가 정해지면 data URL 대신 서명 URL로 바꿀지 다시 논의한다.
+4. **OpenAI 공용 키**: 모델은 `gpt-6.2-sol` 로 정했다([TECH.md](../../TECH.md)). 팀 공용 API 키를 정한다. Backend `TECH.md` 의 "LLM 미정"도 갱신을 요청한다.
+5. **배포 위치**: Backend와 같은 서버에 둘지. 주소는 Backend의 `JAEHAE_AI_BASE_URL`(기본 `http://localhost:8000`)로 넘긴다.
+6. **Object Storage 도입 후 사진 전달**: Object Storage가 정해지면 data URL 대신 서명 URL로 바꿀지 다시 논의한다.

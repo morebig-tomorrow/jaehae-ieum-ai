@@ -6,11 +6,12 @@ from fastapi import APIRouter, Body, Depends
 from pydantic import BaseModel
 
 from app import demo_data
-from app.agents import document, plan, review
+from app.agents import document, photo_check, plan, review
 from app.agents.base import execute
 from app.config import Settings, get_settings
 from app.schemas.common import AIResponse
 from app.schemas.document import DocumentRequest, DocumentResult
+from app.schemas.photo_check import PhotoCheckRequest, PhotoCheckResult
 from app.schemas.plan import PlanRequest, PlanResult
 from app.schemas.review import ReviewRequest, ReviewResult
 
@@ -42,6 +43,27 @@ async def review_report(
         req.report.report_id,
         lambda: review.run(req, settings),
         agent="review",
+        timeout_seconds=settings.agent_timeout_seconds,
+        mode=settings.ai_mode,
+    )
+
+
+@router.post(
+    "/photo-check",
+    response_model=AIResponse[PhotoCheckResult],
+    summary="사진 한 장 촬영 적합성 확인",
+)
+async def check_photo(
+    req: Annotated[
+        PhotoCheckRequest,
+        Body(openapi_examples=_examples(whole_tree=demo_data.photo_check_request())),
+    ],
+    settings: SettingsDep,
+):
+    return await execute(
+        req.check_id,
+        lambda: photo_check.run(req, settings),
+        agent="photo-check",
         timeout_seconds=settings.agent_timeout_seconds,
         mode=settings.ai_mode,
     )

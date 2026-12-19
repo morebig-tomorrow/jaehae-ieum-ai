@@ -6,7 +6,7 @@
 
 | 담당 | 범위 | 이 저장소와의 접점 |
 |---|---|---|
-| Backend A | 피해 신고·추적, 신고인 화면, 날짜 진행 UI | `/ai/review` 호출 |
+| Backend A | 피해 신고·추적, 신고인 화면, 날짜 진행 UI | `/ai/photo-check`, `/ai/review` 호출 |
 | Backend B | 행정·현장조사, 관리자·현장조사 화면, 배포 | `/ai/plan`, `/ai/document` 호출. 배치 규칙, 조사대장 템플릿·버전 |
 | AI 엔지니어 (이 저장소) | 공통 AI 계약과 Agent 구현 | |
 | 기획·디자인 | 화면 설계, 발표 시각화 | AI 결과 표시 화면 |
@@ -14,7 +14,7 @@
 ## AI 엔지니어 범위
 
 **한다**
-- Report Review, Inspection/Planning, Document (P0)
+- Photo Check, Report Review, Inspection/Planning, Document (P0)
 - AI 계약(요청·응답 스키마)과 `docs/examples/` 계약 예시
 - LLM 호출, 프롬프트, 응답 검증, 사진 로드·리사이즈
 
@@ -30,6 +30,7 @@
 - LLM이 채우는 모델(`<Agent>Analysis`)과 최종 응답 모델(`<Agent>Result`)을 나눈다.
 - LLM 결과의 `evidence_ids` 는 요청에 있던 ID로 걸러낸다.
 - 실패는 `AgentError(code, message)` 로 올리고 공통 실행기가 공통 응답으로 바꾼다. 사용자에게 보이는 메시지에 내부 예외 내용을 담지 않는다.
+- **Photo Check**: 사진 한 장의 촬영 상태만 본다. 피해 현상은 판단하지 않는다. LLM은 품질 값과 안내 한 문장만 채우고 `status`·`issues` 는 코드가 정한다. 출력을 짧게 유지한다.
 - **Review**: 피해 인정 확률 대신 갖춰진 증거와 부족한 증거를 준다. 필수 입력 누락은 검증하지 않는다.
 - **Plan**: 피해 규모와 조사 복잡도를 구분한다. 예상 시간은 LOW 30 / MEDIUM 60 / HIGH 90분 가정값(설정값)이며 Backend에서 관리자가 조정할 수 있다.
 - **Document**: 의견 문장만 만들고 문장마다 근거 종류(`basis`)와 `evidence_ids` 를 붙인다. 신고 정보·피해물량·체크 결과 같은 고정 필드는 Backend가 템플릿에 매핑한다. 확인되지 않은 수치를 문장에 넣지 않는다.
