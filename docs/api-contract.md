@@ -1,6 +1,6 @@
 # API 계약 (Backend ↔ AI Service)
 
-> **v0.3, Backend A·B와 합의 (2026-12-19, PR #1 코멘트).** 바꾸면 이 문서와 `docs/examples/` 를 같은 PR에서 갱신하고 Backend에 알린다. 남은 미결 사항은 [open-decisions.md](../.claude/rules/open-decisions.md)에 있다.
+> **v0.4 (2026-12-19, Backend 리뷰 대기)**: `disaster_type` 을 문자열로 바꾸고 `disaster_name` 을 추가했다. 그 밖은 **v0.3, Backend A·B와 합의 (2026-12-19, PR #1 코멘트).** 바꾸면 이 문서와 `docs/examples/` 를 같은 PR에서 갱신하고 Backend에 알린다. 남은 미결 사항은 [open-decisions.md](../.claude/rules/open-decisions.md)에 있다.
 >
 > Backend 저장소 [ARCHITECTURE.md](https://github.com/morebig-tomorrow/jaehae-ieum/blob/main/ARCHITECTURE.md) §7(AI Service 계약)의 요약을 필드 단위로 풀어 쓴 문서다.
 
@@ -77,7 +77,8 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 |---|---|---|
 | `report_id` | string | 필수. 업무 번호 문자열 (예: `JEJU-2026-0001`) |
 | `disaster_event_id` | string? | |
-| `disaster_type` | `DisasterType`? | |
+| `disaster_type` | string? | 신고 때 고른 재해 사건(`DisasterEvent.disasterType`)의 코드 그대로 (예: `HAIL`). AI는 값을 검사하거나 바꾸지 않는다. 아래 `DisasterType` 의 코드는 한글 이름으로 보여 주고, 목록 밖 코드는 받은 그대로 쓴다 |
+| `disaster_name` | string? | 신고 때 고른 재해 사건 이름 (`DisasterEvent.name`, 예: `2026-12-06 제주 우박`) |
 | `disaster_occurred_at` | date? | 재해 발생일 |
 | `reported_at` | datetime? | 최초 신고 시각 |
 | `region` | string? | 권역·읍면동 (예: `남원읍`) |
@@ -115,7 +116,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 | 이름 | 값 |
 |---|---|
-| `DisasterType` | `HAIL`(우박), `FLOODING`(침수), `COLD_DAMAGE`(냉해), `STRONG_WIND`(강풍), `HEAVY_RAIN`(집중호우), `OTHER` |
+| `DisasterType` (한글 이름을 아는 코드, 입력 검사 안 함) | `HAIL`(우박), `FLOODING`(침수), `COLD_DAMAGE`(냉해), `STRONG_WIND`(강풍), `HEAVY_RAIN`(집중호우), `OTHER` |
 | `PhotoSubject` | `CLOSE_UP`(피해 부위 근접), `WHOLE_TREE`(나무 전체), `FIELD_OVERVIEW`(농지 전경), `DAMAGE_ZONE`(피해 구역), `OTHER`, `UNKNOWN` |
 | `Quality` | `GOOD`, `POOR`, `UNKNOWN` |
 

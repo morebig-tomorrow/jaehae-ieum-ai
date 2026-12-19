@@ -56,7 +56,7 @@ def main() -> None:
 
     # 요청 형식 오류 예시 (HTTP 422)
     bad = demo_data.review_request().model_dump(mode="json")
-    bad["report"]["disaster_type"] = "TORNADO"
+    bad["observation"]["observation_type"] = "LATER"
     _write("99_error_invalid_request.response", client.post("/ai/review", json=bad).json())
 
     app.dependency_overrides.clear()

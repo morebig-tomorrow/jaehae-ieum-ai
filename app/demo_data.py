@@ -58,6 +58,7 @@ def report() -> ReportInput:
         report_id=REPORT_ID,
         disaster_event_id="EVT-2026-JEJU-HAIL-1206",
         disaster_type=DisasterType.HAIL,
+        disaster_name="2026-12-06 제주 우박 (가상 시연 사례)",
         disaster_occurred_at=date(2026, 12, 6),
         reported_at=_at(7, 10, 30),
         region="남원읍",

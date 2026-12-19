@@ -4,12 +4,13 @@ from datetime import datetime
 
 from app.agents.base import keep_known_evidence_ids
 from app.agents.formatting import area, symptoms_text
+from app.agents.prompt_text import disaster_lines
 from app.config import Settings
 from app.llm.client import get_llm_client
 from app.llm.images import evidence_content
 from app.mocks.review import mock_review
 from app.prompts.review import INSTRUCTIONS, VERSION
-from app.schemas.common import DISASTER_LABELS, AIMode, NextAction, Quality
+from app.schemas.common import AIMode, NextAction, Quality
 from app.schemas.review import (
     EvidenceQualityItem,
     ReviewAnalysis,
@@ -27,7 +28,7 @@ def report_text(req: ReviewRequest) -> str:
     r, obs = req.report, req.observation
     lines = [
         "## 신고 내용",
-        f"- 재해 유형: {DISASTER_LABELS[r.disaster_type] if r.disaster_type else '미상'}",
+        *disaster_lines(r),
         f"- 재해 발생일: {r.disaster_occurred_at or '미상'}",
         f"- 신고일: {_date(r.reported_at)}",
         f"- 관찰일(이번 사진을 올린 날): {_date(obs.observed_at)}",

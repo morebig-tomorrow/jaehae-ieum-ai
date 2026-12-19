@@ -9,12 +9,13 @@ from app.agents.formatting import (
     sort_observations,
     symptoms_text,
 )
+from app.agents.prompt_text import disaster_lines
 from app.config import Settings
 from app.llm.client import get_llm_client
 from app.llm.images import evidence_content
 from app.mocks.temporal import mock_temporal
 from app.prompts.temporal import INSTRUCTIONS, VERSION
-from app.schemas.common import DISASTER_LABELS, AIMode, NextAction, ObservationInput
+from app.schemas.common import AIMode, NextAction, ObservationInput
 from app.schemas.temporal import AreaChange, TemporalAnalysis, TemporalRequest, TemporalResult
 
 
@@ -41,7 +42,7 @@ def report_text(req: TemporalRequest) -> str:
     change = area_change(req)
     lines = [
         "## 신고 내용",
-        f"- 재해 유형: {DISASTER_LABELS[r.disaster_type] if r.disaster_type else '미상'}",
+        *disaster_lines(r),
         f"- 재해 발생일: {r.disaster_occurred_at or '미상'}",
         f"- 신고일: {_date(r.reported_at)}",
         f"- 지역: {r.region or '미상'}",
