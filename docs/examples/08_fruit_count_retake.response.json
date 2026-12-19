@@ -1,0 +1,66 @@
+{
+  "success": true,
+  "report_id": "JEJU-2026-0001",
+  "result": {
+    "sample": {
+      "zone_no": 3,
+      "tree_no": 3
+    },
+    "photos": [
+      {
+        "evidence_id": "EV-0201",
+        "target": "TREE",
+        "side": "FRONT",
+        "status": "SUITABLE",
+        "issues": [],
+        "message": null,
+        "fallen_count": null,
+        "attached_count": 60,
+        "occlusion": "HIGH",
+        "detections": []
+      },
+      {
+        "evidence_id": "EV-0212",
+        "target": "TREE",
+        "side": "BACK",
+        "status": "RETAKE",
+        "issues": [
+          "FOCUS"
+        ],
+        "message": "흔들리지 않게 휴대폰을 두 손으로 잡고 다시 찍어 주세요.",
+        "fallen_count": null,
+        "attached_count": null,
+        "occlusion": "UNKNOWN",
+        "detections": []
+      },
+      {
+        "evidence_id": "EV-0203",
+        "target": "GROUND",
+        "side": null,
+        "status": "SUITABLE",
+        "issues": [],
+        "message": null,
+        "fallen_count": 45,
+        "attached_count": null,
+        "occlusion": "LOW",
+        "detections": []
+      }
+    ],
+    "fallen_count": null,
+    "attached_count": null,
+    "fallen_rate": null,
+    "counter": {
+      "engine": "LLM_VISION",
+      "version": "fruit-count-v1"
+    },
+    "notes": [
+      "사진에 보이는 면만 센 제안값입니다. 조사자 확인 후 반영해 주세요.",
+      "앞면과 뒷면 사진 경계의 과실은 겹쳐 세거나 빠졌을 수 있습니다.",
+      "잎 가림이나 과실 겹침이 많은 사진이 있어 실제보다 적게 셌을 수 있습니다.",
+      "다시 찍을 사진이 있어 합계를 내지 않았습니다. 해당 사진을 다시 찍어 주세요."
+    ]
+  },
+  "next_action": "RETAKE_PHOTOS",
+  "errors": [],
+  "mode": "live"
+}

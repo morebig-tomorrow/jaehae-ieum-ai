@@ -13,6 +13,7 @@
 | `POST /ai/review` | Report Review | 신고서·사진(이미 분석한 사진은 이전 결과) → 사진별 적합/다시 찍기, 관찰 현상, 부족한 증거, 촬영 가이드 | P0 |
 | `POST /ai/plan` | Inspection / Planning | 신고·검토 결과 → 체크리스트, 복잡도, 예상 시간, 우선 사유 | P0 |
 | `POST /ai/document` | Document | 현장조사 결과 → 조사대장 의견 초안, 미확인 항목, 근거 ID | P0 |
+| `POST /ai/fruit-count` | Fruit Count | 표본 나무 앞면·뒷면·바닥 사진 → 낙과·착과 수, 낙과율 제안값 (조사자 확인 전) | P1 |
 
 신고인의 추가 피해 기록(시점별 비교, 보완 요청서, 재관찰)은 행정 절차에 없는 단계라서 두지 않는다.
 

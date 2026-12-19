@@ -29,6 +29,13 @@ from app.schemas.document import (
     InspectionDocumentRequest,
     InspectionInput,
 )
+from app.schemas.fruit_count import (
+    CountPhotoInput,
+    CountTarget,
+    FruitCountRequest,
+    Sample,
+    TreeSide,
+)
 from app.schemas.plan import PlanRequest
 from app.schemas.review import ReviewRequest, ReviewResult
 
@@ -213,4 +220,31 @@ def inspection_request() -> InspectionDocumentRequest:
             needs_revision_of_previous=False,
             evidence_ids=["EV-1001", "EV-1002", "EV-1003"],
         ),
+    )
+
+
+# 현장조사 08-2: 3구역 대표 3주의 앞면·뒷면·바닥 사진
+FRUIT_COUNT_PHOTOS = (
+    ("EV-0201", CountTarget.TREE, TreeSide.FRONT),
+    ("EV-0202", CountTarget.TREE, TreeSide.BACK),
+    ("EV-0203", CountTarget.GROUND, None),
+)
+FRUIT_COUNT_RETAKE_ID = "EV-0212"  # 흔들려 다시 찍어야 하는 뒷면 사진(테스트 고정값이 POOR로 본다)
+
+
+def fruit_count_request(retake: bool = False) -> FruitCountRequest:
+    photos = [
+        CountPhotoInput(evidence_id=i, image_url=_PLACEHOLDER_JPEG, target=t, side=s)
+        for i, t, s in FRUIT_COUNT_PHOTOS
+    ]
+    if retake:
+        photos[1].evidence_id = FRUIT_COUNT_RETAKE_ID
+    return FruitCountRequest(
+        count_id="CNT-0001",
+        report_id=REPORT_ID,
+        damage_item_no=1,
+        sample=Sample(zone_no=3, tree_no=3),
+        facility_name="노지감귤",
+        growth_stage="수확기",
+        photos=photos,
     )
