@@ -33,8 +33,8 @@
         "focus": "GOOD",
         "brightness": "GOOD",
         "coverage": "POOR",
-        "overall": "GOOD",
-        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다."
+        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다.",
+        "overall": "GOOD"
       },
       {
         "evidence_id": "EV-0002",
@@ -42,8 +42,8 @@
         "focus": "GOOD",
         "brightness": "GOOD",
         "coverage": "POOR",
-        "overall": "GOOD",
-        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다."
+        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다.",
+        "overall": "GOOD"
       }
     ],
     "consistency": {
@@ -81,12 +81,12 @@
     ],
     "guidance": [
       {
-        "target": "나무 전체",
+        "target": "WHOLE_TREE",
         "instruction": "피해 나무 1~2그루를 2~3m 떨어져 나무 전체가 한 화면에 들어오도록 촬영해주세요.",
         "damage_item_no": 1
       },
       {
-        "target": "농지 전경",
+        "target": "FIELD_OVERVIEW",
         "instruction": "농지 입구나 가장자리에서 피해 구역이 보이도록 농지 전경을 가로로 촬영해주세요.",
         "damage_item_no": 1
       }

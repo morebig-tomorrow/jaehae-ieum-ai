@@ -17,7 +17,7 @@ from app.schemas.common import (
 from app.schemas.review import (
     Consistency,
     ConsistencyStatus,
-    EvidenceQualityItem,
+    EvidenceQualityAnalysis,
     EvidenceType,
     Guidance,
     MissingEvidence,
@@ -70,25 +70,23 @@ REQUIRED_EVIDENCE: list[tuple[EvidenceType, str, PhotoSubject, str, str]] = [
 ]
 
 
-def _quality(e: EvidenceInput) -> EvidenceQualityItem:
+def _quality(e: EvidenceInput) -> EvidenceQualityAnalysis:
     if e.subject == PhotoSubject.UNKNOWN:
-        return EvidenceQualityItem(
+        return EvidenceQualityAnalysis(
             evidence_id=e.evidence_id,
             crop_identifiable=Quality.UNKNOWN,
             focus=Quality.UNKNOWN,
             brightness=Quality.UNKNOWN,
             coverage=Quality.UNKNOWN,
-            overall=Quality.UNKNOWN,
             note="촬영 대상이 지정되지 않아 판단하지 않았습니다.",
         )
     close_up = e.subject == PhotoSubject.CLOSE_UP
-    return EvidenceQualityItem(
+    return EvidenceQualityAnalysis(
         evidence_id=e.evidence_id,
         crop_identifiable=Quality.GOOD,
         focus=Quality.GOOD,
         brightness=Quality.GOOD,
         coverage=Quality.POOR if close_up else Quality.GOOD,
-        overall=Quality.GOOD,
         note="근접 사진이라 전체 피해 범위는 담기지 않았습니다." if close_up else None,
     )
 
@@ -157,7 +155,7 @@ def mock_review(req: ReviewRequest) -> ReviewAnalysis:
                 )
                 guidance.append(
                     Guidance(
-                        target=prefix + label.removesuffix(" 사진"),
+                        target=etype,
                         instruction=how_to,
                         damage_item_no=item_no,
                     )

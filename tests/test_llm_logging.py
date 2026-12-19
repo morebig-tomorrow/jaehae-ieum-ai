@@ -90,7 +90,7 @@ def test_cost_uses_model_price_and_cached_rate():
 
 def test_successful_call_is_saved_without_image_data(tmp_path, caplog):
     caplog.set_level(logging.INFO, logger="app.llm.call")
-    parsed = Guidance(target="나무 전체", instruction="물러서서 찍어 주세요.")
+    parsed = Guidance(target="WHOLE_TREE", instruction="물러서서 찍어 주세요.")
     assert _call(_client(tmp_path, _response(parsed))) == parsed
 
     [entry] = _records(tmp_path)
@@ -99,7 +99,7 @@ def test_successful_call_is_saved_without_image_data(tmp_path, caplog):
     assert entry["input_tokens"] == 10_000 and entry["reasoning_tokens"] == 300
     assert entry["cost_usd"] is not None and entry["response_id"] == "resp_1"
     assert entry["output"] == {
-        "target": "나무 전체",
+        "target": "WHOLE_TREE",
         "instruction": "물러서서 찍어 주세요.",
         "damage_item_no": None,
     }
@@ -137,7 +137,7 @@ def test_agent_run_log_has_agent_and_result(caplog):
 
 
 def test_prompt_has_version_and_stable_hash():
-    assert VERSION == "review-v8"
+    assert VERSION == "review-v9"
     assert (
         prompt_hash(INSTRUCTIONS) == prompt_hash(INSTRUCTIONS)
         and len(prompt_hash(INSTRUCTIONS)) == 8

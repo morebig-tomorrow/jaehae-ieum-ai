@@ -1,3 +1,5 @@
+import pytest
+
 from app import demo_data
 
 
@@ -70,3 +72,41 @@ def test_disaster_lines_show_event_and_fixed_type():
     assert "- 재해 유형: 우박 (신고 때 정해진 값)" in lines
     assert disaster_label("TYPHOON") == "TYPHOON"
     assert disaster_label(None) == "미상"
+
+
+def test_guidance_target_matches_missing_evidence_type(client):
+    """웹·Backend는 guidance.target 을 missing_evidence.type 과 비교해 안내를 붙인다."""
+    result = _post(client, demo_data.review_request()).json()["result"]
+    missing = {(m["type"], m["damage_item_no"]) for m in result["missing_evidence"]}
+    targets = {(g["target"], g["damage_item_no"]) for g in result["guidance"]}
+    assert missing and targets == missing
+
+
+@pytest.mark.parametrize(
+    ("crop", "focus", "brightness", "coverage", "expected"),
+    [
+        ("GOOD", "GOOD", "GOOD", "POOR", "GOOD"),  # 근접 사진은 범위가 좁아도 괜찮다
+        ("GOOD", "POOR", "GOOD", "GOOD", "POOR"),
+        ("UNKNOWN", "GOOD", "POOR", "GOOD", "POOR"),
+        ("GOOD", "UNKNOWN", "GOOD", "GOOD", "UNKNOWN"),
+    ],
+)
+def test_overall_quality_is_computed_in_code(crop, focus, brightness, coverage, expected):
+    from app.agents.review import overall_quality
+    from app.schemas.review import EvidenceQualityAnalysis
+
+    q = EvidenceQualityAnalysis(
+        evidence_id="EV-0001",
+        crop_identifiable=crop,
+        focus=focus,
+        brightness=brightness,
+        coverage=coverage,
+    )
+    assert overall_quality(q) == expected
+
+
+def test_llm_output_has_no_overall():
+    from app.schemas.review import ReviewAnalysis
+
+    quality_schema = ReviewAnalysis.model_json_schema()["$defs"]["EvidenceQualityAnalysis"]
+    assert "overall" not in quality_schema["properties"]

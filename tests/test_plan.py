@@ -3,10 +3,10 @@ from tests.analysis_fixtures.review import mock_review
 
 
 def _full_request():
-    from app.schemas.review import ReviewResult
+    from app.agents.review import build_result
 
     review = demo_data.review_request(reinforced=True)
-    return demo_data.plan_request(ReviewResult(**dict(mock_review(review))))
+    return demo_data.plan_request(build_result(review, mock_review(review)))
 
 
 def _post(client, req):
