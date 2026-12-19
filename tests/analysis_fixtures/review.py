@@ -45,14 +45,6 @@ INITIAL_PHENOMENA: dict[str, list[tuple[str, str]]] = {
 }
 FALLBACK_PHENOMENA = [("피해 의심 증상", "작물 표면에 손상으로 보이는 부분이 관찰됩니다.")]
 
-# 뒤늦게 피해가 드러나는 재해 유형 → 재관찰 권장
-DELAYED_DAMAGE_TYPES = {
-    DisasterType.HAIL,
-    DisasterType.COLD_DAMAGE,
-    DisasterType.FLOODING,
-    DisasterType.HEAVY_RAIN,
-}
-
 REQUIRED_EVIDENCE: list[tuple[EvidenceType, str, PhotoSubject, str, str]] = [
     (
         EvidenceType.CLOSE_UP,
@@ -214,16 +206,6 @@ def mock_review(req: ReviewRequest) -> ReviewAnalysis:
             item="실제 피해물량 측정", reason="신고 피해 항목이 없어 현장 측정이 필요합니다."
         )
     ]
-    recheck = req.report.disaster_type in DELAYED_DAMAGE_TYPES
-    if recheck:
-        review_items.append(
-            ReviewItem(
-                item="피해 진행 여부 재관찰",
-                reason="이 재해 유형은 수일 뒤 부패·낙과 등으로 피해가 드러날 수 있습니다.",
-                evidence_ids=damage_ids,
-            )
-        )
-
     return ReviewAnalysis(
         observed_damage=observed,
         evidence_quality=[_quality(e) for e in evidences],
@@ -233,5 +215,4 @@ def mock_review(req: ReviewRequest) -> ReviewAnalysis:
         guidance=guidance,
         farmer_message=message,
         review_items=review_items,
-        recheck_recommended=recheck,
     )

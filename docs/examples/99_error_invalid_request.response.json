@@ -6,7 +6,7 @@
   "errors": [
     {
       "code": "INVALID_REQUEST",
-      "message": "요청 형식이 올바르지 않습니다. (Input should be 'INITIAL', 'FOLLOW_UP' or 'INSPECTION')",
+      "message": "요청 형식이 올바르지 않습니다. (Input should be 'INITIAL' or 'INSPECTION')",
       "field": "observation.observation_type"
     }
   ],

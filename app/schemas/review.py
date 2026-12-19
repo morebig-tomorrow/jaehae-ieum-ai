@@ -80,7 +80,6 @@ class ReviewAnalysis(BaseModel):
     guidance: list[Guidance]
     farmer_message: str = Field(description="신고인 화면에 보여줄 안내 문장")
     review_items: list[ReviewItem]
-    recheck_recommended: bool = Field(description="재관찰 권장 여부")
 
 
 class ReviewResult(ReviewAnalysis):

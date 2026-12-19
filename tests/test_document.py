@@ -1,34 +1,15 @@
 from app import demo_data
 
 
-def _temporal_result(client):
-    res = client.post("/ai/temporal", json=demo_data.temporal_request().model_dump(mode="json"))
-    from app.schemas.temporal import TemporalResult
-
-    return TemporalResult.model_validate(res.json()["result"])
-
-
 def _post(client, req):
     return client.post("/ai/document", json=req.model_dump(mode="json"))
 
 
-def test_supplement_returns_only_ai_parts(client):
-    req = demo_data.supplement_request(_temporal_result(client))
-    body = _post(client, req).json()
-    result = body["result"]
-
-    assert body["success"] is True and body["next_action"] == "AWAIT_OFFICER_REVIEW"
-    assert result["document_type"] == "SUPPLEMENT_REQUEST"
-    assert set(result) == {
-        "document_type",
-        "change_summary",
-        "opinion",
-        "recommendation",
-        "evidence_ids",
-        "disclaimer",
-    }
-    assert result["evidence_ids"] == ["EV-0007", "EV-0008", "EV-0009"]
-    assert any(o["basis"] == "FARMER_REPORTED" for o in result["opinion"])
+def test_supplement_request_is_rejected(client):
+    """보완 요청서(SUPPLEMENT_REQUEST)는 만들지 않는다."""
+    body = demo_data.inspection_request().model_dump(mode="json")
+    body["document_type"] = "SUPPLEMENT_REQUEST"
+    assert client.post("/ai/document", json=body).status_code == 422
 
 
 def test_inspection_register_opinion_and_unconfirmed(client):
@@ -38,14 +19,14 @@ def test_inspection_register_opinion_and_unconfirmed(client):
     assert result["document_type"] == "INSPECTION_REGISTER"
     assert result["unconfirmed_items"] == [
         {
-            "item_id": "S-05",
+            "item_id": "S-03",
             "label": "낙과 확인",
             "reason": "낙과 일부가 수거되어 범위 확인 불가",
             "damage_item_no": None,
         }
     ]
     text = " ".join(o["text"] for o in result["opinion"])
-    assert "1,650㎡" in text and "1,800㎡" in text
+    assert "1,650㎡" in text and "1,000㎡" in text
     assert all(
         o["basis"] in {"FIELD_CONFIRMED", "PHOTO_OBSERVED", "FARMER_REPORTED"}
         for o in result["opinion"]

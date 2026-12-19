@@ -1,6 +1,8 @@
 # API 계약 (Backend ↔ AI Service)
 
-> **v0.5 (2026-12-19, Backend 연동 전)**: 피해신고서 피해내용 ①~⑩을 `damage_items`(최대 10건)로 받고, 피해물량을 신고서처럼 값과 단위(`DamageQuantity`)로 받는다. 단일 작물·면적 필드는 없앴다.
+> **v0.6 (2026-12-19)**: 추가 피해 기록을 없앴다. 행정 절차에 없는 단계라서다. `/ai/temporal`, 보완 요청서(`SUPPLEMENT_REQUEST`), `/ai/monitor`(P1, 재관찰 항목), `ObservationType.FOLLOW_UP`, `ObservationInput.item_estimates`, review의 `recheck_recommended`, plan의 `temporal_results`·`DAMAGE_EXPANSION`, `next_action` 의 `RECORD_ONLY`·`CREATE_SUPPLEMENT_DRAFT`·`SCHEDULE_MONITORING`·`NONE` 을 뺐다. **Backend에 알려야 한다.**
+>
+> v0.5 (2026-12-19, Backend 연동 전): 피해신고서 피해내용 ①~⑩을 `damage_items`(최대 10건)로 받고, 피해물량을 신고서처럼 값과 단위(`DamageQuantity`)로 받는다. 단일 작물·면적 필드는 없앴다.
 >
 > v0.4: `disaster_type` 을 문자열로 바꾸고 `disaster_name` 을 추가했다. 그 밖은 **v0.3, Backend A·B와 합의 (2026-12-19, PR #1 코멘트).** 바꾸면 이 문서와 `docs/examples/` 를 같은 PR에서 갱신하고 Backend에 알린다. 남은 미결 사항은 [open-decisions.md](../.claude/rules/open-decisions.md)에 있다.
 >
@@ -59,12 +61,8 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 |---|---|---|
 | `REQUEST_MORE_EVIDENCE` | 추가 촬영 권장. 보완 불가 사유를 적고 그대로 제출해도 된다 | review |
 | `READY_TO_SUBMIT` | 제출 가능 | review |
-| `RECORD_ONLY` | 유의미한 변화 없음. 분석 기록만 저장 | temporal |
-| `CREATE_SUPPLEMENT_DRAFT` | `/ai/document`(보완 요청서) 호출 | temporal |
 | `READY_FOR_ALLOCATION` | 조사 계획 완료, 배치 가능 | plan |
 | `AWAIT_OFFICER_REVIEW` | 담당자 검토 대기 | document |
-| `SCHEDULE_MONITORING` | 재관찰 항목 등록 | monitor (P1) |
-| `NONE` | 할 일 없음 | monitor (P1) |
 | `MANUAL_INPUT` | AI 실패, 수동 입력 | 모든 엔드포인트 |
 
 ### `errors[].code`
@@ -108,17 +106,16 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 피해 내용 서술은 신고서가 아니라 최초 Observation의 `description` 으로 받는다 (Backend 데이터 계약과 같음).
 
-### `ObservationInput` (최초 신고 또는 추가 관찰 1회)
+### `ObservationInput` (최초 신고 관찰 1회)
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
 | `observation_id` | string | |
-| `observation_type` | `INITIAL` \| `FOLLOW_UP` \| `INSPECTION` | |
+| `observation_type` | `INITIAL` \| `INSPECTION` | 추가 피해 기록(`FOLLOW_UP`)은 받지 않는다 (보내면 422) |
 | `observed_at` | datetime? | 관찰 날짜 |
 | `submitted_at` | datetime? | 제출 시각 |
 | `description` | string? | 신고인이 쓴 피해 내용 |
 | `symptoms` | string[] | 신고인이 고른 증상 (예: `낙과`). 선택 |
-| `item_estimates` | `{item_no, reported_quantity}[]` | 이번 관찰 때 신고인이 다시 적은 항목별 피해물량 (신고인 추정값). 선택 |
 | `evidences` | `EvidenceInput[]` | |
 
 ### `EvidenceInput` (사진 1장)
@@ -167,52 +164,27 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | `guidance[]` | `{target, instruction, damage_item_no}`. 촬영 방법 |
 | `farmer_message` | 신고인 화면에 보여줄 안내문 |
 | `review_items[]` | `ReviewItem`. 현장에서 확인할 사항 |
-| `recheck_recommended` | 재관찰 권장 여부. P0에서는 Backend 고정 일정과 함께 쓴다 |
 
 **next_action**: 부족한 증거가 있으면 `REQUEST_MORE_EVIDENCE`, 없으면 `READY_TO_SUBMIT`
 
 필수 입력 누락(`missing_fields`)은 Backend가 검증하므로 이 결과에 없다.
 
-### `POST /ai/temporal`: 이전·현재 증거 비교 (P0)
-
-**요청**: `report`, `previous_observations[]`(최초 신고 포함, 시간순), `current_observation`
-
-**result**
-
-| 필드 | 설명 |
-|---|---|
-| `current_observation_id` | 이번에 분석한 관찰 ID |
-| `compared_observation_ids[]` | 비교에 쓴 이전 관찰 ID (Backend AIAnalysis의 비교 대상 관찰 ID) |
-| `new_observations[]` | `Finding`. 새로 관찰된 현상 (신고인 신고에만 있으면 `source=FARMER_REPORT`) |
-| `persistent_observations[]` | `Finding`. 계속 관찰되는 현상 |
-| `comparison[]` | `{item, before, after, change, evidence_ids}`. 화면용 비교표. change: `NEW` / `PERSISTENT` / `FARMER_REPORTED` / `NOT_OBSERVED` / `NOT_COMPARABLE` |
-| `comparability` | `SAME` / `DIFFERENT` / `UNKNOWN` (같은 대상·구역인지) |
-| `comparability_reason` | |
-| `uncertainty[]` | 불확실한 점 |
-| `review_items[]` | `ReviewItem` |
-| `supplement_recommended` | 보완 요청 권장 여부. 어느 항목이든 신고인 추정 피해물량이 (같은 단위로) 늘면 항상 `true` |
-| `supplement_reason` | |
-| `area_changes[]` | 항목별 `{damage_item_no, facility_name, before, after, increased, source: "FARMER_ESTIMATE", is_official: false}`. `before`·`after` 는 `DamageQuantity`. `before` 는 이전 관찰의 가장 최근 값, 없으면 신고값. `after` 는 이번에 적지 않았으면 null. `increased` 는 단위가 다르거나 값이 없으면 null |
-| `evidence_ids[]` | 비교에 쓴 모든 사진 |
-
-**next_action**: `CREATE_SUPPLEMENT_DRAFT` / `RECORD_ONLY`
-
 ### `POST /ai/plan`: 현장조사 계획 (P0)
 
-최초 신고를 확정할 때 Backend B가 호출한다. 자료가 갱신될 때 다시 부를지는 미결이다.
+최초 신고를 확정할 때 Backend B가 호출한다.
 
-**요청**: `report`, `observations[]`(전체 타임라인), `review_result`(선택), `temporal_results[]`, `waiting_days`(선택, Backend 계산), `admin_urgent`(관리자가 인정한 시급성), `admin_urgency_note`(선택)
+**요청**: `report`, `observations[]`(최초 신고 관찰), `review_result`(선택), `waiting_days`(선택, Backend 계산), `admin_urgent`(관리자가 인정한 시급성), `admin_urgency_note`(선택)
 
 **result**
 
 | 필드 | 설명 |
 |---|---|
-| `history_summary` | 피해 이력 요약 |
+| `history_summary` | 신고 내용과 사진 검토 결과 요약 |
 | `checklist[]` | `{item_id, category, label, input_type, reason, evidence_ids, damage_item_no}` |
 | `complexity` | `LOW` / `MEDIUM` / `HIGH` (확인 항목 수·방문 난이도 기준) |
 | `complexity_reason` | |
 | `estimated_minutes` | 복잡도별 가정값 30/60/90분 (설정값) |
-| `priority_reasons[]` | `{type, description, evidence_ids}`. type: `WAITING_DAYS` / `NEEDS_CONFIRMATION` / `DAMAGE_EXPANSION` / `ADMIN_URGENT` |
+| `priority_reasons[]` | `{type, description, evidence_ids}`. type: `WAITING_DAYS` / `NEEDS_CONFIRMATION` / `ADMIN_URGENT` |
 
 - `checklist`: 공통 항목 `C-01`~`C-04`(농지·작물 일치, 재해 관련성, 실제 피해물량 측정, 현장 사진)는 고정이고, 사례별 항목은 `S-01` 부터다. 피해물량 측정은 피해 항목마다 `C-03-01`, `C-03-02` … 로 만든다(`damage_item_no` 표시). 피해 항목이 없으면 `C-03` 하나다.
 - `input_type`: `MATCH`(일치/불일치/확인 불가), `PHENOMENON`(확인/미확인/해당 없음), `MEASUREMENT`(값 + 단위), `TEXT`, `PHOTO`
@@ -221,11 +193,9 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 **next_action**: `READY_FOR_ALLOCATION`
 
-### `POST /ai/document`: 보완 요청서 / 조사대장 의견 초안 (P0)
+### `POST /ai/document`: 조사대장 의견 초안 (P0)
 
-`document_type` 으로 요청과 결과의 형태가 정해진다. AI Service는 **의견 문장, 미확인 항목, 근거 ID만** 돌려준다. 신고 정보(신고 번호, 신고인, 주소, 피해시설명, 재해 유형·발생일, 총면적), 신고인 추정 피해물량, 현장 실측 피해물량, 체크리스트 결과, 조사자·조사일은 Backend가 템플릿에 직접 매핑한다.
-
-**요청: `SUPPLEMENT_REQUEST` (보완 요청서)**: `report`, `initial_observation`, `current_observation`, `temporal_result`(`/ai/temporal` 의 result)
+`document_type` 은 `INSPECTION_REGISTER` 하나다(생략하면 기본값). 보완 요청서(`SUPPLEMENT_REQUEST`)는 만들지 않는다(보내면 422). AI Service는 **의견 문장, 미확인 항목, 근거 ID만** 돌려준다. 신고 정보(신고 번호, 신고인, 주소, 피해시설명, 재해 유형·발생일, 총면적), 신고인 추정 피해물량, 현장 실측 피해물량, 체크리스트 결과, 조사자·조사일은 Backend가 템플릿에 직접 매핑한다.
 
 **요청: `INSPECTION_REGISTER` (조사대장)**: `report`, `observations[]`, `inspection`
 
@@ -237,17 +207,6 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 | `damage_scope_note`, `relevance_note`, `notes` | 조사자 메모 |
 | `needs_revision_of_previous` | 기존 조사 수정 필요 여부 |
 | `evidence_ids[]` | 현장 사진 ID |
-
-**result: 보완 요청서**
-
-| 필드 | 설명 |
-|---|---|
-| `document_type` | `SUPPLEMENT_REQUEST` |
-| `change_summary` | 추가로 확인된 변화 요약 |
-| `opinion[]` | `Opinion` |
-| `recommendation` | 담당자에게 권하는 다음 확인 |
-| `evidence_ids[]` | 근거 사진 |
-| `disclaimer` | 공식 판정이 아니라는 안내 |
 
 **result: 조사대장** (보고요령 별지 제4호 참고 축약형의 의견 부분)
 
@@ -262,15 +221,3 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 문서 버전 관리와 담당자 수정·확정은 Backend가 한다.
 
 **next_action**: `AWAIT_OFFICER_REVIEW`
-
-### `POST /ai/monitor`: 사례 맞춤 재관찰 항목 (P1)
-
-P0에서는 호출하지 않는다. Backend가 신고 확정 때 3일·5일 차 고정 일정을 등록한다.
-
-**요청**: `report`, `observed_damage[]`(선택, review 결과), `recent_observations[]`(선택)
-
-**result**: `monitoring_required`, `reason`, `checkpoints[]`(`{day, tasks[], photo_targets[]}`), `disclaimer`
-
-- `day` 는 신고 확정일을 1일 차로 센다 (12/07 확정이면 3일 차 12/09, 5일 차 12/11). Backend의 임시 기준이며 P1 구현 때 확정한다. 실제 날짜는 Backend가 계산한다.
-
-**next_action**: `SCHEDULE_MONITORING` / `NONE`

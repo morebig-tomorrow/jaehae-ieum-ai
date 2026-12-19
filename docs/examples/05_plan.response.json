@@ -2,7 +2,7 @@
   "success": true,
   "report_id": "JEJU-2026-0001",
   "result": {
-    "history_summary": "12/07 최초 신고: 감귤 표면이 상하고 일부 과실이 파손됨, 사진 4장, ① 신고인 추정 1,000㎡ → 12/09 추가 기록: 기존 상처 부위 재확인, 사진 2장 → 12/11 추가 기록: 상처 부위가 변색되고 일부 과실에서 부패가 의심됨. 낙과가 생김, 사진 3장, ① 신고인 추정 1,800㎡",
+    "history_summary": "12/07 최초 신고: 감귤 표면이 상하고 일부 과실이 파손됨, 사진 4장",
     "checklist": [
       {
         "item_id": "C-01",
@@ -48,8 +48,7 @@
         "reason": "사진 관찰 결과",
         "evidence_ids": [
           "EV-0001",
-          "EV-0002",
-          "EV-0007"
+          "EV-0002"
         ],
         "damage_item_no": 1
       },
@@ -64,76 +63,15 @@
           "EV-0002"
         ],
         "damage_item_no": 1
-      },
-      {
-        "item_id": "S-03",
-        "category": "CASE_SPECIFIC",
-        "label": "변색 확인",
-        "input_type": "PHENOMENON",
-        "reason": "사진 관찰 결과",
-        "evidence_ids": [
-          "EV-0007",
-          "EV-0008",
-          "EV-0009"
-        ],
-        "damage_item_no": null
-      },
-      {
-        "item_id": "S-04",
-        "category": "CASE_SPECIFIC",
-        "label": "부패 의심 확인",
-        "input_type": "PHENOMENON",
-        "reason": "사진 관찰 결과",
-        "evidence_ids": [
-          "EV-0007",
-          "EV-0008",
-          "EV-0009"
-        ],
-        "damage_item_no": null
-      },
-      {
-        "item_id": "S-05",
-        "category": "CASE_SPECIFIC",
-        "label": "낙과 확인",
-        "input_type": "PHENOMENON",
-        "reason": "신고인 신고 내용",
-        "evidence_ids": [],
-        "damage_item_no": null
-      },
-      {
-        "item_id": "S-06",
-        "category": "CASE_SPECIFIC",
-        "label": "① 노지감귤 피해 확대 범위 확인",
-        "input_type": "TEXT",
-        "reason": "신고인 추정 피해물량 변화 1,000㎡ → 1,800㎡",
-        "evidence_ids": [],
-        "damage_item_no": 1
       }
     ],
-    "complexity": "MEDIUM",
-    "complexity_reason": "사례별 확인 항목 6개 기준",
-    "estimated_minutes": 60,
+    "complexity": "LOW",
+    "complexity_reason": "사례별 확인 항목 2개 기준",
+    "estimated_minutes": 30,
     "priority_reasons": [
       {
         "type": "WAITING_DAYS",
         "description": "접수 후 6일째 대기 중입니다.",
-        "evidence_ids": []
-      },
-      {
-        "type": "DAMAGE_EXPANSION",
-        "description": "최초 신고 이후 새로운 피해 현상이 기록되었습니다.",
-        "evidence_ids": [
-          "EV-0007",
-          "EV-0008",
-          "EV-0009",
-          "EV-0007",
-          "EV-0008",
-          "EV-0009"
-        ]
-      },
-      {
-        "type": "NEEDS_CONFIRMATION",
-        "description": "사진만으로 확정할 수 없는 현상이 있어 현장 확인이 필요합니다.",
         "evidence_ids": []
       }
     ]

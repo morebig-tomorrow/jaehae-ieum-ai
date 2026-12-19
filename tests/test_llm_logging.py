@@ -137,7 +137,7 @@ def test_agent_run_log_has_agent_and_result(caplog):
 
 
 def test_prompt_has_version_and_stable_hash():
-    assert VERSION == "review-v7"
+    assert VERSION == "review-v8"
     assert (
         prompt_hash(INSTRUCTIONS) == prompt_hash(INSTRUCTIONS)
         and len(prompt_hash(INSTRUCTIONS)) == 8

@@ -1,7 +1,7 @@
 """/ai/plan 을 실제 OpenAI로 한 번 실행해 본다. (실제 API 호출, 소액 과금)
 
 .env 의 OPENAI_API_KEY, OPENAI_MODEL 을 쓴다. LLM_LOG_DIR 을 지정하면 호출 기록이
-JSONL로 남는다. review·temporal 결과는 시연 사례의 Mock 결과를 쓰고, 사진은 보내지 않는다.
+JSONL로 남는다. review 결과도 실제로 만들어 넘기고, plan 에는 사진을 보내지 않는다.
 
     uv run python -m scripts.plan_live_check
 """
@@ -11,7 +11,7 @@ import logging
 import time
 
 from app import demo_data
-from app.agents import plan, review, temporal
+from app.agents import plan, review
 from app.agents.base import execute
 from app.config import Settings
 
@@ -19,8 +19,7 @@ from app.config import Settings
 async def main() -> None:
     settings = Settings()
     review_result, _ = await review.run(demo_data.review_request(reinforced=True), settings)
-    temporal_result, _ = await temporal.run(demo_data.temporal_request(), settings)
-    req = demo_data.plan_request(review_result, temporal_result)
+    req = demo_data.plan_request(review_result)
 
     print(f"model={settings.openai_model} effort={settings.openai_reasoning_effort}")
     started = time.perf_counter()

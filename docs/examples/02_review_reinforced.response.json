@@ -108,18 +108,8 @@
         "reason": "신고인 추정 피해물량(1,000㎡)은 사진으로 확인할 수 없습니다.",
         "evidence_ids": [],
         "damage_item_no": 1
-      },
-      {
-        "item": "피해 진행 여부 재관찰",
-        "reason": "이 재해 유형은 수일 뒤 부패·낙과 등으로 피해가 드러날 수 있습니다.",
-        "evidence_ids": [
-          "EV-0001",
-          "EV-0002"
-        ],
-        "damage_item_no": null
       }
-    ],
-    "recheck_recommended": true
+    ]
   },
   "next_action": "READY_TO_SUBMIT",
   "errors": [],

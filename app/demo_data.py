@@ -11,7 +11,6 @@ from app.schemas.common import (
     DisasterType,
     EvidenceInput,
     EvidenceSource,
-    ItemEstimate,
     ObservationInput,
     ObservationType,
     PhotoSubject,
@@ -23,11 +22,9 @@ from app.schemas.document import (
     InspectedItem,
     InspectionDocumentRequest,
     InspectionInput,
-    SupplementDocumentRequest,
 )
 from app.schemas.plan import PlanRequest
 from app.schemas.review import ReviewRequest, ReviewResult
-from app.schemas.temporal import TemporalRequest, TemporalResult
 
 KST = timezone(timedelta(hours=9))
 REPORT_ID = "JEJU-2026-0001"
@@ -99,46 +96,13 @@ def initial_observation(reinforced: bool = False) -> ObservationInput:
         observed_at=_at(7, 9, 30),
         submitted_at=_at(7, 10, 30),
         description="감귤 표면이 상하고 일부 과실이 파손됨",
-        item_estimates=[ItemEstimate(item_no=1, reported_quantity=_m2(1000))],
         evidences=evidences,
     )
 
 
-def day3_observation() -> ObservationInput:
-    """3일 차(12/09) 재관찰. 기존 상처 재확인."""
-    return ObservationInput(
-        observation_id="OBS-0002",
-        observation_type=ObservationType.FOLLOW_UP,
-        observed_at=_at(9, 14, 0),
-        submitted_at=_at(9, 14, 20),
-        description="기존 상처 부위 재확인",
-        evidences=[
-            _evidence("EV-0005", PhotoSubject.CLOSE_UP, _at(9, 13, 50)),
-            _evidence("EV-0006", PhotoSubject.WHOLE_TREE, _at(9, 13, 55)),
-        ],
-    )
-
-
-def day5_observation() -> ObservationInput:
-    """5일 차(12/11) 추가 피해. 변색·부패 의심·낙과, 신고인 추정 1,800㎡."""
-    return ObservationInput(
-        observation_id="OBS-0003",
-        observation_type=ObservationType.FOLLOW_UP,
-        observed_at=_at(11, 15, 0),
-        submitted_at=_at(11, 15, 30),
-        description="상처 부위가 변색되고 일부 과실에서 부패가 의심됨. 낙과가 생김",
-        symptoms=["변색", "부패 의심", "낙과"],
-        item_estimates=[ItemEstimate(item_no=1, reported_quantity=_m2(1800))],
-        evidences=[
-            _evidence("EV-0007", PhotoSubject.CLOSE_UP, _at(11, 14, 40)),
-            _evidence("EV-0008", PhotoSubject.DAMAGE_ZONE, _at(11, 14, 45)),
-            _evidence("EV-0009", PhotoSubject.FIELD_OVERVIEW, _at(11, 14, 50)),
-        ],
-    )
-
-
 def all_observations() -> list[ObservationInput]:
-    return [initial_observation(reinforced=True), day3_observation(), day5_observation()]
+    """최초 신고 관찰. 추가 관찰은 받지 않는다."""
+    return [initial_observation(reinforced=True)]
 
 
 # ---------------------------------------------------------------------------
@@ -150,33 +114,12 @@ def review_request(reinforced: bool = False) -> ReviewRequest:
     return ReviewRequest(report=report(), observation=initial_observation(reinforced))
 
 
-def temporal_request() -> TemporalRequest:
-    return TemporalRequest(
-        report=report(),
-        previous_observations=[initial_observation(reinforced=True), day3_observation()],
-        current_observation=day5_observation(),
-    )
-
-
-def plan_request(
-    review_result: ReviewResult | None = None,
-    temporal_result: TemporalResult | None = None,
-) -> PlanRequest:
+def plan_request(review_result: ReviewResult | None = None) -> PlanRequest:
     return PlanRequest(
         report=report(),
         observations=all_observations(),
         review_result=review_result,
-        temporal_results=[temporal_result] if temporal_result else [],
         waiting_days=6,
-    )
-
-
-def supplement_request(temporal_result: TemporalResult) -> SupplementDocumentRequest:
-    return SupplementDocumentRequest(
-        report=report(),
-        initial_observation=initial_observation(reinforced=True),
-        current_observation=day5_observation(),
-        temporal_result=temporal_result,
     )
 
 
@@ -207,13 +150,13 @@ def inspection_request() -> InspectionDocumentRequest:
                     evidence_ids=["EV-1001"],
                 ),
                 ChecklistResult(
-                    item_id="S-04",
-                    label="부패 의심 확인",
+                    item_id="S-02",
+                    label="과실 파손 확인",
                     value=ChecklistValue.CONFIRMED,
                     evidence_ids=["EV-1002"],
                 ),
                 ChecklistResult(
-                    item_id="S-05",
+                    item_id="S-03",
                     label="낙과 확인",
                     value=ChecklistValue.UNABLE_TO_CONFIRM,
                     memo="낙과 일부가 수거되어 범위 확인 불가",
@@ -224,7 +167,7 @@ def inspection_request() -> InspectionDocumentRequest:
                     damage_item_no=1, inspected_quantity=_m2(1650), evidence_ids=["EV-1003"]
                 )
             ],
-            relevance_note="과피 상처 위치와 부패 부위가 일치하여 12/6 우박 피해와 관련성이 있음",
+            relevance_note="과피 상처와 과실 파손 모양이 12/6 우박 피해와 관련성이 있음",
             needs_revision_of_previous=False,
             evidence_ids=["EV-1001", "EV-1002", "EV-1003"],
         ),

@@ -74,7 +74,6 @@ class EvidenceSource(StrEnum):
 
 class ObservationType(StrEnum):
     INITIAL = "INITIAL"  # 최초 신고
-    FOLLOW_UP = "FOLLOW_UP"  # 추가 피해 기록
     INSPECTION = "INSPECTION"  # 현장조사
 
 
@@ -106,12 +105,8 @@ class NextAction(StrEnum):
 
     REQUEST_MORE_EVIDENCE = "REQUEST_MORE_EVIDENCE"
     READY_TO_SUBMIT = "READY_TO_SUBMIT"
-    RECORD_ONLY = "RECORD_ONLY"
-    CREATE_SUPPLEMENT_DRAFT = "CREATE_SUPPLEMENT_DRAFT"
     READY_FOR_ALLOCATION = "READY_FOR_ALLOCATION"
     AWAIT_OFFICER_REVIEW = "AWAIT_OFFICER_REVIEW"
-    SCHEDULE_MONITORING = "SCHEDULE_MONITORING"
-    NONE = "NONE"
     MANUAL_INPUT = "MANUAL_INPUT"
 
 
@@ -162,13 +157,6 @@ class DamageItemInput(BaseModel):
     )
 
 
-class ItemEstimate(BaseModel):
-    """추가 관찰 때 신고인이 다시 적은 항목별 피해물량."""
-
-    item_no: DamageItemNo
-    reported_quantity: DamageQuantity = Field(description="신고인 추정값")
-
-
 class EvidenceInput(BaseModel):
     """사진 1장."""
 
@@ -186,7 +174,7 @@ class EvidenceInput(BaseModel):
 
 
 class ObservationInput(BaseModel):
-    """최초 신고 또는 추가 관찰 1회."""
+    """최초 신고 또는 현장조사 관찰 1회."""
 
     observation_id: str
     observation_type: ObservationType
@@ -194,9 +182,6 @@ class ObservationInput(BaseModel):
     submitted_at: datetime | None = Field(None, description="제출 시각")
     description: str | None = Field(None, description="신고인이 쓴 피해 내용")
     symptoms: list[str] = Field(default_factory=list, description="신고인이 고른 증상")
-    item_estimates: list[ItemEstimate] = Field(
-        default_factory=list, description="항목별 신고인 추정 피해물량"
-    )
     evidences: list[EvidenceInput] = Field(default_factory=list)
 
 

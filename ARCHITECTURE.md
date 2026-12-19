@@ -9,13 +9,13 @@ AI Service의 위치, Backend와의 경계, Agent 구성, 처리 흐름을 정�
 ```mermaid
 flowchart LR
     subgraph Clients["Web clients"]
-        Farmer["농민 모바일 웹<br/>신고·재관찰"]
-        Admin["관리자 대시보드<br/>타임라인·배치 승인"]
+        Farmer["농민 모바일 웹<br/>신고·사진 보강"]
+        Admin["관리자 대시보드<br/>배치 승인"]
         Inspector["현장조사 모바일 웹<br/>체크리스트·측정값"]
     end
     subgraph Backend["Spring Boot 모듈형 모놀리스 (jaehae-ieum)"]
         A["피해 신고·추적<br/>Backend A"]
-        B1["보완 검토·배치<br/>Backend B"]
+        B1["조사 계획·배치<br/>Backend B"]
         B2["현장조사·조사대장<br/>Backend B"]
         Client["AI Client<br/>공통 HTTP 클라이언트"]
     end
@@ -29,7 +29,7 @@ flowchart LR
     Farmer --> A
     Admin --> B1
     Inspector --> B2
-    A -- "review · temporal" --> Client
+    A -- "review" --> Client
     B1 -- "plan" --> Client
     B2 -- "document" --> Client
     Client -- "HTTP" --> API
@@ -49,9 +49,9 @@ flowchart LR
 | 호출과 결과 | 이벤트가 생기면 AI Client로 호출하고 결과를 AIAnalysis로 저장. 실패하면 `FAILED` 기록 후 수동 입력 | 분석 결과 반환. 실패도 공통 응답(`MANUAL_INPUT`)으로 반환 |
 | ID | `report_id`, `observation_id`, `evidence_id` 부여 | ID를 만들지 않는다 (체크리스트 `item_id` 만 예외) |
 | 필수 입력 검증 | 백엔드 코드로 검증 | 하지 않는다. 비어 있는 값은 UNKNOWN으로 다룬다 |
-| 원본 보존 | 최초 신고 확정 후 원본 보존, 이후 자료는 Observation으로 추가 | 원본 값을 바꾸는 출력을 내지 않는다 |
+| 원본 보존 | 최초 신고 확정 후 원본 보존. 신고인의 추가 피해 기록은 받지 않는다 | 원본 값을 바꾸는 출력을 내지 않는다 |
 | 상태 전이 | `DRAFT → SUBMITTED → ASSIGNED → IN_PROGRESS → INSPECTED → CONFIRMED` | `next_action` 제안만 |
-| 재관찰 일정 | P0: 신고 확정 때 3일·5일 차 고정 일정 등록 (규칙 기반) | P1: `/ai/monitor` 로 사례 맞춤 항목 |
+
 | 조사팀 배치 | Allocation Tool(결정적 규칙), 관리자 승인 | 건별 `estimated_minutes`, `priority_reasons` 제공 |
 | 문서 | 템플릿 고정 필드 매핑(신고 정보, 면적, 체크 결과), 버전 관리, 담당자 수정 | 의견 문장, 미확인 항목, 근거 ID |
 | 개인정보 | 보관. AI 입력에서 이름 등 불필요한 개인정보를 뺀다 | 이름·주소를 받지 않는다. 권역(읍면동)까지만 받는다 |
@@ -59,19 +59,16 @@ flowchart LR
 
 ## 3. Agent 구성
 
-5개 Agent는 논리 역할이다. 공통 LLM 클라이언트와 공통 응답 형식을 쓰는 함수 4개(P1 Monitoring 포함 5개)로 구현한다. 결정적으로 할 수 있는 일은 코드가 하고, 판단이 필요한 일만 LLM이 맡는다.
+3개 Agent는 논리 역할이다. 공통 LLM 클라이언트와 공통 응답 형식을 쓰는 함수 3개로 구현한다. 결정적으로 할 수 있는 일은 코드가 하고, 판단이 필요한 일만 LLM이 맡는다.
 
 | Agent | 엔드포인트 | 실행 시점 | 우선순위 | 코드가 하는 일 | LLM이 하는 일 |
 |---|---|---|---|---|---|
-| Report Review | `/ai/review` | 신고서 AI 검토, 재검토 | P0 | `next_action` 결정 | 사진 관찰 현상, 사진 품질, 신고와 사진 일치 여부, 부족한 증거, 촬영 가이드, 농민 안내문, 재관찰 권장 |
-| Temporal Evidence | `/ai/temporal` | 추가 사진·관찰 제출 | P0 | 피해 항목별 신고인 추정 피해물량 변화 계산(같은 단위일 때만), 늘면 보완 권장, 비교한 관찰 ID 기록 | 신규·지속 현상, 비교 가능성, 불확실성 |
-| Inspection/Planning | `/ai/plan` | 신고 접수, 자료 갱신, 현장조사 준비 | P0 | 공통 체크리스트, 복잡도→예상 시간 환산, 대기일·긴급 사유 | 이력 요약, 사례별 확인 항목, 조사 복잡도 |
-| Document | `/ai/document` | 보완 권장, 현장조사 완료 | P0 | 미확인 항목 정리, 근거 ID 필터 | 근거가 연결된 의견 문장 |
-| Monitoring | `/ai/monitor` | 최초 신고 확정 | P1 | | 사례 맞춤 재관찰 항목 |
+| Report Review | `/ai/review` | 신고서 AI 검토, 재검토 | P0 | `next_action` 결정 | 사진 관찰 현상, 사진 품질, 신고와 사진 일치 여부, 부족한 증거, 촬영 가이드, 농민 안내문 |
+| Inspection/Planning | `/ai/plan` | 신고 확정, 현장조사 준비 | P0 | 공통 체크리스트, 복잡도→예상 시간 환산, 대기일·긴급 사유 | 신고 요약, 사례별 확인 항목, 조사 복잡도 |
+| Document | `/ai/document` | 현장조사 완료 | P0 | 미확인 항목 정리, 근거 ID 필터 | 근거가 연결된 조사대장 의견 문장 |
 
-- P0에서 Monitoring은 따로 만들지 않는다. Review 결과의 `recheck_recommended` 와 Backend의 고정 일정으로 대신한다.
+- 추가 피해 기록, 시점별 증거 비교(Temporal), 보완 요청서, 재관찰(Monitoring)은 행정 절차에 없는 단계라서 두지 않는다 (2026-12-19 결정).
 - Planning과 Document는 프롬프트 조립, 근거 ID 필터 같은 코드를 같이 쓴다.
-- 일정이 밀려도 사진 비교에서 조사대장으로 이어지는 흐름은 줄이지 않는다.
 
 ## 4. 처리 흐름
 
@@ -81,21 +78,17 @@ Backend ARCHITECTURE.md의 주요 흐름에서 AI Service가 불리는 지점이
 |---|---|---|---|
 | 1 | 농민 신고 작성, 사진 업로드 | `POST /reports`, `POST /evidences` | |
 | 2 | AI 검토 (필수 입력은 Backend가 검증) | `POST /reports/{id}/review` | `/ai/review` |
-| 3 | 증거 보강 후 재검토, 최초 신고 확정 | `POST /reports/{id}/submit` (3일·5일 차 일정 등록) | 재검토 때 `/ai/review` |
-| 4 | 날짜 진행 (3일·5일 차) | Backend 시뮬레이션 | |
-| 5 | 추가 피해 기록 | `POST /reports/{id}/observations` → `POST /observations/{id}/analyze` | `/ai/temporal` → 보완 권장 시 `/ai/document` (보완 요청서) |
-| 6 | 관리자 보완 검토 | `PATCH /supplements/{id}` | |
-| 7 | 조사 계획, 배치안 생성·승인 | `GET /reports/{id}/inspection-plan`, `POST /allocations`, `POST /allocations/{id}/confirm` | `/ai/plan` (최초 신고 확정 때 호출, 결과가 배치 규칙의 입력) |
-| 8 | 현장조사 체크·측정·사진 | `POST /reports/{id}/inspections` | |
-| 9 | 조사대장 초안 생성, 담당자 검토 | `POST /reports/{id}/documents` | `/ai/document` (조사대장) |
+| 3 | 증거 보강 후 재검토, 최초 신고 확정 | `POST /reports/{id}/submit` | 재검토 때 `/ai/review` |
+| 4 | 조사 계획, 배치안 생성·승인 | `GET /reports/{id}/inspection-plan`, `POST /allocations`, `POST /allocations/{id}/confirm` | `/ai/plan` (최초 신고 확정 때 호출, 결과가 배치 규칙의 입력) |
+| 5 | 현장조사 체크·측정·사진 | `POST /reports/{id}/inspections` | |
+| 6 | 조사대장 초안 생성, 담당자 검토 | `POST /reports/{id}/documents` | `/ai/document` (조사대장) |
 
-새 관찰이 들어오면 Backend는 조사 계획·배정에 "변경 필요"만 표시한다. 새 계획은 `/ai/plan` 을 다시 불러 제안하고, 확정 배정의 재계산은 관리자 승인 뒤에만 적용한다.
 
 ## 5. Agent 내부 처리 순서
 
 ```text
 요청 검증 (Pydantic, 형식 오류는 422)
-  → 코드 계산 (항목별 피해물량 변화, 공통 체크리스트 등)
+  → 코드 계산 (공통 체크리스트 등)
   → 분석: LLM 1회 호출
   → evidence_id 필터 (요청에 없던 ID 제거)
   → 코드 보정 (예상 시간 환산, 미확인 항목 정리)
@@ -110,7 +103,7 @@ app/
 ├── config.py       # 환경 변수 설정
 ├── api/routes.py   # /ai/* 라우터
 ├── schemas/        # 요청·응답 모델 (Backend와의 계약)
-├── agents/         # base.py(공통 실행기) + review, temporal, plan, document
+├── agents/         # base.py(공통 실행기) + review, plan, document
 ├── llm/            # LLM 클라이언트, 사진 로드·리사이즈, 호출 로그·단가
 ├── prompts/        # Agent별 시스템 프롬프트와 버전
 └── demo_data.py    # 시연 사례 JEJU-2026-0001 (가상)

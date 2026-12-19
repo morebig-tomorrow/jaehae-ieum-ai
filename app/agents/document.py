@@ -1,20 +1,14 @@
-"""Document: 보완 요청서·조사대장의 의견 초안, 미확인 항목, 근거 ID.
+"""Document: 조사대장의 의견 초안, 미확인 항목, 근거 ID.
 
 고정 필드(신고 정보, 면적, 체크리스트 결과)는 Backend가 템플릿에 매핑한다.
 """
 
 from app.agents.base import evidence_ids_of, keep_known_refs
 from app.agents.formatting import item_label, item_no_text, quantity, sort_observations
-from app.agents.prompt_text import (
-    date_text,
-    ids_text,
-    observation_text,
-    report_lines,
-    temporal_result_text,
-)
+from app.agents.prompt_text import date_text, ids_text, observation_text, report_lines
 from app.config import Settings
 from app.llm.client import get_llm_client
-from app.prompts import document_inspection, document_supplement
+from app.prompts import document_inspection
 from app.schemas.common import NextAction
 from app.schemas.document import (
     ChecklistResult,
@@ -23,42 +17,8 @@ from app.schemas.document import (
     InspectionDocumentRequest,
     InspectionDocumentResult,
     InspectionDraft,
-    SupplementDocumentRequest,
-    SupplementDocumentResult,
-    SupplementDraft,
     UnconfirmedItem,
 )
-
-
-def supplement_report_text(req: SupplementDocumentRequest) -> str:
-    """신고 내용과 항목별 신고인 추정 피해물량 변화(temporal 결과의 코드 계산값)."""
-    lines = report_lines(req.report)
-    lines.append("- 항목별 신고인 추정 피해물량 변화 (신고인 추정값, 공식 확인값 아님):")
-    lines += [
-        f"  - {c.damage_item_no}번 {item_no_text(c.damage_item_no)} "
-        f"{c.facility_name or '시설명 미상'}: {quantity(c.before)} → {quantity(c.after)}"
-        for c in req.temporal_result.area_changes
-    ]
-    return "\n".join(lines)
-
-
-async def _supplement_live(req: SupplementDocumentRequest, settings: Settings) -> SupplementDraft:
-    texts = [
-        supplement_report_text(req),
-        observation_text(req.initial_observation, "최초 관찰"),
-        observation_text(req.current_observation, "이번 관찰"),
-        temporal_result_text(req.temporal_result),
-        "위 기록과 시점 비교 결과만으로 보완 요청서 의견 초안을 작성하세요.",
-    ]
-    return await get_llm_client(settings).structured(
-        agent="document",
-        report_id=req.report.report_id,
-        prompt_version=document_supplement.VERSION,
-        instructions=document_supplement.INSTRUCTIONS,
-        content=[{"type": "input_text", "text": t} for t in texts],
-        output_model=SupplementDraft,
-    )
-
 
 CHECKLIST_VALUE_LABELS = {
     ChecklistValue.MATCH: "일치",
@@ -169,18 +129,6 @@ def unconfirmed_items(req: InspectionDocumentRequest) -> list[UnconfirmedItem]:
     return items
 
 
-async def _supplement(
-    req: SupplementDocumentRequest, settings: Settings
-) -> SupplementDocumentResult:
-    allowed = evidence_ids_of([req.initial_observation, req.current_observation])
-    draft = await _supplement_live(req, settings)
-    draft = keep_known_refs(draft, allowed, [i.item_no for i in req.report.damage_items])
-    return SupplementDocumentResult(
-        **dict(draft),
-        evidence_ids=[e.evidence_id for e in req.current_observation.evidences],
-    )
-
-
 async def _inspection(
     req: InspectionDocumentRequest, settings: Settings
 ) -> InspectionDocumentResult:
@@ -199,10 +147,6 @@ async def _inspection(
 
 
 async def run(
-    req: SupplementDocumentRequest | InspectionDocumentRequest, settings: Settings
-) -> tuple[SupplementDocumentResult | InspectionDocumentResult, NextAction]:
-    if isinstance(req, SupplementDocumentRequest):
-        result = await _supplement(req, settings)
-    else:
-        result = await _inspection(req, settings)
-    return result, NextAction.AWAIT_OFFICER_REVIEW
+    req: InspectionDocumentRequest, settings: Settings
+) -> tuple[InspectionDocumentResult, NextAction]:
+    return await _inspection(req, settings), NextAction.AWAIT_OFFICER_REVIEW
