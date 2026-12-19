@@ -3,23 +3,14 @@
 고정 필드(신고 정보, 면적, 체크리스트 결과)는 Backend가 템플릿에 매핑한다.
 """
 
-from datetime import datetime
-
 from app.agents.base import AgentError, evidence_ids_of, keep_known_evidence_ids
-from app.agents.formatting import OBSERVATION_TYPE_LABELS, area
+from app.agents.formatting import area
+from app.agents.prompt_text import observation_text, report_lines, temporal_result_text
 from app.config import Settings
 from app.llm.client import get_llm_client
-from app.llm.images import evidence_caption
 from app.mocks.document import mock_inspection, mock_supplement
 from app.prompts import document_supplement
-from app.schemas.common import (
-    DISASTER_LABELS,
-    AIMode,
-    ErrorCode,
-    Finding,
-    NextAction,
-    ObservationInput,
-)
+from app.schemas.common import AIMode, ErrorCode, NextAction
 from app.schemas.document import (
     ChecklistValue,
     InspectionDocumentRequest,
@@ -32,74 +23,14 @@ from app.schemas.document import (
 )
 
 
-def _date(value: datetime | None) -> str:
-    return value.date().isoformat() if value else "미상"
-
-
-def _ids(ids: list[str]) -> str:
-    return ", ".join(ids) if ids else "없음"
-
-
 def supplement_report_text(req: SupplementDocumentRequest) -> str:
-    """신고 내용과 농민 추정 면적 변화(temporal 결과의 코드 계산값). 개인정보는 받지 않는다."""
-    r = req.report
+    """신고 내용과 농민 추정 면적 변화(temporal 결과의 코드 계산값)."""
     change = req.temporal_result.area_change
-    lines = [
-        "## 신고 내용",
-        f"- 신고 번호: {r.report_id}",
-        f"- 재해 유형: {DISASTER_LABELS[r.disaster_type] if r.disaster_type else '미상'}",
-        f"- 재해 발생일: {r.disaster_occurred_at or '미상'}",
-        f"- 신고일: {_date(r.reported_at)}",
-        f"- 지역: {r.region or '미상'}",
-        f"- 작물: {r.crop_type or '미상'}",
+    lines = report_lines(req.report)
+    lines.append(
         f"- 농민 추정 피해 면적 변화: {area(change.before_m2)} → {area(change.after_m2)}"
-        " (농민 추정값, 공식 확인값 아님)",
-    ]
-    return "\n".join(lines)
-
-
-def observation_text(obs: ObservationInput, role: str) -> str:
-    """관찰 기록을 글로 옮긴다. 사진은 보내지 않고 evidence_id 와 촬영 정보만 적는다."""
-    lines = [
-        f"## {role}: {obs.observation_id} ({OBSERVATION_TYPE_LABELS[obs.observation_type]})",
-        f"- 관찰일: {_date(obs.observed_at)}",
-        f"- 농민 설명: {obs.description or '없음'}",
-        f"- 농민이 고른 증상: {', '.join(obs.symptoms) or '없음'}",
-        f"- 사진 {len(obs.evidences)}장:",
-        *(f"  - {evidence_caption(e)}" for e in obs.evidences),
-    ]
-    return "\n".join(lines)
-
-
-def _finding_line(f: Finding) -> str:
-    return (
-        f"- {f.phenomenon} [출처 {f.source}, 확실성 {f.certainty}]: {f.description}"
-        f" (근거: {_ids(f.evidence_ids)})"
+        " (농민 추정값, 공식 확인값 아님)"
     )
-
-
-def temporal_text(req: SupplementDocumentRequest) -> str:
-    """/ai/temporal 결과. 사진 관찰 내용은 여기에 적힌 것만 의견에 쓴다."""
-    t = req.temporal_result
-    lines = [
-        "## 시점 비교 결과",
-        f"- 비교 가능성: {t.comparability} ({t.comparability_reason})",
-        "- 새로 기록된 현상:",
-        *(f"  {_finding_line(f)}" for f in t.new_observations),
-        "- 계속 보이는 현상:",
-        *(f"  {_finding_line(f)}" for f in t.persistent_observations),
-        "- 항목별 비교:",
-        *(
-            f"  - {row.item}: {row.before} → {row.after} [{row.change}]"
-            f" (근거: {_ids(row.evidence_ids)})"
-            for row in t.comparison
-        ),
-        "- 불확실성:",
-        *(f"  - {u}" for u in t.uncertainty),
-        "- 확인할 사항:",
-        *(f"  - {i.item}: {i.reason}" for i in t.review_items),
-        f"- 보완 권장 사유: {t.supplement_reason or '없음'}",
-    ]
     return "\n".join(lines)
 
 
@@ -108,7 +39,7 @@ async def _supplement_live(req: SupplementDocumentRequest, settings: Settings) -
         supplement_report_text(req),
         observation_text(req.initial_observation, "최초 관찰"),
         observation_text(req.current_observation, "이번 관찰"),
-        temporal_text(req),
+        temporal_result_text(req.temporal_result),
         "위 기록과 시점 비교 결과만으로 보완 요청서 의견 초안을 작성하세요.",
     ]
     return await get_llm_client(settings).structured(
