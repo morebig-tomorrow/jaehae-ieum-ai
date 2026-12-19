@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from app.agents.base import keep_known_evidence_ids
-from app.agents.formatting import area
+from app.agents.formatting import area, symptoms_text
 from app.config import Settings
 from app.llm.client import get_llm_client
 from app.llm.images import evidence_content
@@ -38,7 +38,7 @@ def report_text(req: ReviewRequest) -> str:
         f"{area(obs.estimated_damage_area_m2) if obs.estimated_damage_area_m2 else '미상'}"
         " (농민 추정값, 공식 확인값 아님)",
         f"- 농민 설명: {obs.description or '없음'}",
-        f"- 농민이 고른 증상: {', '.join(obs.symptoms) or '없음'}",
+        f"- 농민이 고른 증상: {symptoms_text(obs)}",
         f"- 첨부 사진: {len(obs.evidences)}장",
     ]
     return "\n".join(lines)

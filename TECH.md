@@ -36,6 +36,7 @@ uv run pytest                            # 테스트
 uv run python -m scripts.review_live_check [사진...]  # review 실제 호출 확인 (과금)
 uv run python -m scripts.document_live_check [inspection]  # 보완 요청서(기본)·조사대장 실제 호출 확인 (과금)
 uv run python -m scripts.plan_live_check             # 조사 계획 실제 호출 확인 (과금)
+uv run python -m scripts.flow_live_check             # review → plan → 조사대장 연속 실제 호출 (과금)
 uv run ruff check . && uv run ruff format .   # 린트·포맷
 ```
 
