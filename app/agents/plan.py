@@ -1,9 +1,19 @@
 """Inspection/Planning: 공통 체크리스트(코드) + 사례별 항목·복잡도(LLM/Mock)."""
 
-from app.agents.base import AgentError, evidence_ids_of, keep_known_evidence_ids
+from app.agents.base import evidence_ids_of, keep_known_evidence_ids
+from app.agents.formatting import sort_observations
+from app.agents.prompt_text import (
+    finding_line,
+    ids_text,
+    observation_text,
+    report_lines,
+    temporal_result_text,
+)
 from app.config import Settings
+from app.llm.client import get_llm_client
 from app.mocks.plan import mock_plan
-from app.schemas.common import AIMode, ErrorCode, NextAction
+from app.prompts.plan import INSTRUCTIONS, VERSION
+from app.schemas.common import AIMode, NextAction
 from app.schemas.plan import (
     ChecklistCategory,
     ChecklistInputType,
@@ -15,6 +25,7 @@ from app.schemas.plan import (
     PriorityReason,
     PriorityReasonType,
 )
+from app.schemas.review import ReviewResult
 
 COMMON_CHECKLIST: list[tuple[str, str, ChecklistInputType]] = [
     ("C-01", "농지 위치 및 작물 일치", ChecklistInputType.MATCH),
@@ -35,8 +46,36 @@ def _estimated_minutes(complexity: Complexity, settings: Settings) -> int:
     }[complexity]
 
 
+def review_result_text(r: ReviewResult) -> str:
+    """/ai/review 결과 중 조사 계획에 필요한 부분."""
+    lines = [
+        "## 신고 검토 결과",
+        "- 사진에서 찾은 피해 현상:",
+        *(f"  {finding_line(f)}" for f in r.observed_damage),
+        f"- 신고 내용과 사진의 일치: {r.consistency.status} ({r.consistency.explanation})",
+        "- 부족한 증거:",
+        *(f"  - {m.label}: {m.reason}" for m in r.missing_evidence),
+        "- 확인할 사항:",
+        *(f"  - {i.item}: {i.reason} (근거: {ids_text(i.evidence_ids)})" for i in r.review_items),
+    ]
+    return "\n".join(lines)
+
+
 async def _analyze_live(req: PlanRequest, settings: Settings) -> PlanAnalysis:
-    raise AgentError(ErrorCode.NOT_IMPLEMENTED, "실제 AI 분석은 아직 준비 중입니다.")
+    texts = ["\n".join(report_lines(req.report))]
+    texts += [observation_text(o, "관찰") for o in sort_observations(req.observations)]
+    if req.review_result:
+        texts.append(review_result_text(req.review_result))
+    texts += [temporal_result_text(t) for t in req.temporal_results]
+    texts.append("위 피해 이력과 분석 결과만으로 현장조사 계획을 제안하세요.")
+    return await get_llm_client(settings).structured(
+        agent="plan",
+        report_id=req.report.report_id,
+        prompt_version=VERSION,
+        instructions=INSTRUCTIONS,
+        content=[{"type": "input_text", "text": t} for t in texts],
+        output_model=PlanAnalysis,
+    )
 
 
 async def run(req: PlanRequest, settings: Settings) -> tuple[PlanResult, NextAction]:

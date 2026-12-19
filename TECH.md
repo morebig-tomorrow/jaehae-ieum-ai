@@ -35,6 +35,7 @@ uv run uvicorn app.main:app --reload     # 서버 실행 (app/main.py 추가 후
 uv run pytest                            # 테스트
 uv run python -m scripts.review_live_check [사진...]  # review 실제 호출 확인 (과금)
 uv run python -m scripts.document_live_check         # 보완 요청서 실제 호출 확인 (과금)
+uv run python -m scripts.plan_live_check             # 조사 계획 실제 호출 확인 (과금)
 uv run ruff check . && uv run ruff format .   # 린트·포맷
 ```
 
