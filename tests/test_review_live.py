@@ -16,18 +16,7 @@ from app.llm.client import LLMClient
 from app.llm.images import to_jpeg_data_url
 from app.mocks.review import mock_review
 from app.schemas.review import ReviewAnalysis
-
-
-class FakeLLM:
-    def __init__(self, result=None, error=None):
-        self.result, self.error, self.calls = result, error, []
-
-    async def structured(self, *, content, **kwargs):
-        self.calls.append(content)
-        self.kwargs = kwargs
-        if self.error:
-            raise self.error
-        return self.result
+from tests.fakes import FakeLLM
 
 
 def _post(client, req):
