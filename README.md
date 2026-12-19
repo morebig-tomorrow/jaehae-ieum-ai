@@ -25,12 +25,11 @@ app/
 ├── api/        # FastAPI 라우터
 ├── schemas/    # 요청·응답 Pydantic 모델 (Backend와의 계약)
 ├── agents/     # review, temporal, plan, document + 공통 실행기
-├── mocks/      # 병렬 개발용 Mock 분석
 ├── llm/        # LLM 클라이언트, 사진 처리, 호출 로그
 └── prompts/    # Agent별 시스템 프롬프트와 버전
 scripts/        # 보조 스크립트
 tests/
-docs/examples/  # 요청·응답 예시 JSON (Backend AI Client의 Mock으로 공유)
+docs/examples/  # 요청·응답 예시 JSON
 ```
 
 ## 실행
@@ -47,7 +46,7 @@ cp .env.example .env
 uv run uvicorn app.main:app --reload
 ```
 
-`app/main.py` 가 추가된 뒤에 실행할 수 있다. 기본값 `AI_MODE=mock` 에서는 LLM을 부르지 않는다.
+`app/main.py` 가 추가된 뒤에 실행할 수 있다. `OPENAI_API_KEY` 와 `OPENAI_MODEL` 이 설정되면 업로드한 사진을 모델로 분석한다.
 
 ## 협업 규칙
 

@@ -8,9 +8,8 @@ from app.agents.prompt_text import damage_item_lines, disaster_lines, estimate_l
 from app.config import Settings
 from app.llm.client import get_llm_client
 from app.llm.images import evidence_content
-from app.mocks.review import mock_review
 from app.prompts.review import INSTRUCTIONS, VERSION
-from app.schemas.common import AIMode, NextAction, Quality
+from app.schemas.common import NextAction, Quality
 from app.schemas.review import (
     EvidenceQualityItem,
     ReviewAnalysis,
@@ -81,10 +80,7 @@ def align_evidence_quality(analysis: ReviewAnalysis, evidence_ids: list[str]) ->
 
 
 async def run(req: ReviewRequest, settings: Settings) -> tuple[ReviewResult, NextAction]:
-    if settings.ai_mode == AIMode.MOCK:
-        analysis = mock_review(req)
-    else:
-        analysis = await _analyze_live(req, settings)
+    analysis = await _analyze_live(req, settings)
     ids = [e.evidence_id for e in req.observation.evidences]
     item_nos = [i.item_no for i in req.report.damage_items]
     analysis = align_evidence_quality(keep_known_refs(analysis, ids, item_nos), ids)

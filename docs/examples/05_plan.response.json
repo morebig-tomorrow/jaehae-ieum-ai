@@ -140,5 +140,5 @@
   },
   "next_action": "READY_FOR_ALLOCATION",
   "errors": [],
-  "mode": "mock"
+  "mode": "live"
 }

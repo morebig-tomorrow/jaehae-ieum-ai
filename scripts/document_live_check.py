@@ -22,12 +22,12 @@ from app.config import Settings
 
 
 async def main(kind: str) -> None:
-    settings = Settings(ai_mode="live")
+    settings = Settings()
     if kind == "inspection":
         req = demo_data.inspection_request()
     else:
         temporal_result, _ = await temporal.run(
-            demo_data.temporal_request(), Settings(_env_file=None, ai_mode="mock")
+            demo_data.temporal_request(), settings
         )
         req = demo_data.supplement_request(temporal_result)
 

@@ -45,5 +45,5 @@
   },
   "next_action": "AWAIT_OFFICER_REVIEW",
   "errors": [],
-  "mode": "mock"
+  "mode": "live"
 }

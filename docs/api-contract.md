@@ -30,7 +30,7 @@
   "result": { },
   "next_action": "READY_TO_SUBMIT",
   "errors": [],
-  "mode": "mock"
+  "mode": "live"
 }
 ```
 
@@ -41,7 +41,7 @@
 | `result` | object \| null | 엔드포인트별 결과. 실패하면 `null` |
 | `next_action` | enum | Backend가 다음에 할 일. **항상 값이 있다 (null 아님)** |
 | `errors` | `{code, message, field}[]` | 실패 사유 |
-| `mode` | `mock` \| `live` | 결과를 만든 방식. 화면에서 Mock 결과를 구분하는 데 쓴다 |
+| `mode` | `live` | 모델 호출을 사용하는 서비스 응답 |
 
 **HTTP 상태**
 
