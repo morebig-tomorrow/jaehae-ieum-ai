@@ -27,6 +27,11 @@ def area(value: float | None) -> str:
     return f"{value:,.0f}㎡" if value is not None else "미입력"
 
 
+def symptoms_text(obs: ObservationInput) -> str:
+    """LLM 입력용. 증상을 고르지 않은 것을 '증상 없음'으로 읽지 않도록 구분해 적는다."""
+    return ", ".join(obs.symptoms) if obs.symptoms else "선택 안 함"
+
+
 def sort_observations(observations: Iterable[ObservationInput]) -> list[ObservationInput]:
     """관찰 날짜순으로 정렬한다. 날짜가 없는 관찰은 뒤로 보낸다."""
     return sorted(observations, key=lambda o: (o.observed_at is None, o.observed_at))

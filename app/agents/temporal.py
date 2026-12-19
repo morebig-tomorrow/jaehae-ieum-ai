@@ -3,7 +3,12 @@
 from datetime import datetime
 
 from app.agents.base import evidence_ids_of, keep_known_evidence_ids
-from app.agents.formatting import OBSERVATION_TYPE_LABELS, area, sort_observations
+from app.agents.formatting import (
+    OBSERVATION_TYPE_LABELS,
+    area,
+    sort_observations,
+    symptoms_text,
+)
 from app.config import Settings
 from app.llm.client import get_llm_client
 from app.llm.images import evidence_content
@@ -53,7 +58,7 @@ def observation_header(obs: ObservationInput, role: str) -> str:
         f"## {role}: {obs.observation_id} ({OBSERVATION_TYPE_LABELS[obs.observation_type]})",
         f"- 관찰일: {_date(obs.observed_at)}",
         f"- 농민 설명: {obs.description or '없음'}",
-        f"- 농민이 고른 증상: {', '.join(obs.symptoms) or '없음'}",
+        f"- 농민이 고른 증상: {symptoms_text(obs)}",
         f"- 첨부 사진: {len(obs.evidences)}장",
     ]
     return "\n".join(lines)

@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from app.agents.formatting import OBSERVATION_TYPE_LABELS, area
+from app.agents.formatting import OBSERVATION_TYPE_LABELS, area, symptoms_text
 from app.llm.images import evidence_caption
 from app.schemas.common import DISASTER_LABELS, Finding, ObservationInput, ReportInput
 from app.schemas.temporal import TemporalResult
@@ -35,7 +35,7 @@ def observation_text(obs: ObservationInput, role: str) -> str:
         f"## {role}: {obs.observation_id} ({OBSERVATION_TYPE_LABELS[obs.observation_type]})",
         f"- 관찰일: {date_text(obs.observed_at)}",
         f"- 농민 설명: {obs.description or '없음'}",
-        f"- 농민이 고른 증상: {', '.join(obs.symptoms) or '없음'}",
+        f"- 농민이 고른 증상: {symptoms_text(obs)}",
     ]
     if obs.estimated_damage_area_m2 is not None:
         lines.append(f"- 농민 추정 피해 면적: {area(obs.estimated_damage_area_m2)} (농민 추정값)")
