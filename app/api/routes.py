@@ -6,11 +6,12 @@ from fastapi import APIRouter, Body, Depends
 from pydantic import BaseModel
 
 from app import demo_data
-from app.agents import review
+from app.agents import review, temporal
 from app.agents.base import execute
 from app.config import Settings, get_settings
 from app.schemas.common import AIResponse
 from app.schemas.review import ReviewRequest, ReviewResult
+from app.schemas.temporal import TemporalRequest, TemporalResult
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -39,6 +40,22 @@ async def review_report(
     return await execute(
         req.report.report_id,
         lambda: review.run(req, settings),
+        timeout_seconds=settings.agent_timeout_seconds,
+        mode=settings.ai_mode,
+    )
+
+
+@router.post("/temporal", response_model=AIResponse[TemporalResult], summary="이전·현재 증거 비교")
+async def compare_evidence(
+    req: Annotated[
+        TemporalRequest,
+        Body(openapi_examples=_examples(day5=demo_data.temporal_request())),
+    ],
+    settings: SettingsDep,
+):
+    return await execute(
+        req.report.report_id,
+        lambda: temporal.run(req, settings),
         timeout_seconds=settings.agent_timeout_seconds,
         mode=settings.ai_mode,
     )

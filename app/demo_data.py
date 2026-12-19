@@ -15,6 +15,7 @@ from app.schemas.common import (
     ReportInput,
 )
 from app.schemas.review import ReviewRequest
+from app.schemas.temporal import TemporalRequest
 
 KST = timezone(timedelta(hours=9))
 REPORT_ID = "JEJU-2026-0001"
@@ -76,6 +77,43 @@ def initial_observation(reinforced: bool = False) -> ObservationInput:
     )
 
 
+def day3_observation() -> ObservationInput:
+    """3일 차(12/09) 재관찰. 기존 상처 재확인."""
+    return ObservationInput(
+        observation_id="OBS-0002",
+        observation_type=ObservationType.FOLLOW_UP,
+        observed_at=_at(9, 14, 0),
+        submitted_at=_at(9, 14, 20),
+        description="기존 상처 부위 재확인",
+        evidences=[
+            _evidence("EV-0005", PhotoSubject.CLOSE_UP, _at(9, 13, 50)),
+            _evidence("EV-0006", PhotoSubject.WHOLE_TREE, _at(9, 13, 55)),
+        ],
+    )
+
+
+def day5_observation() -> ObservationInput:
+    """5일 차(12/11) 추가 피해. 변색·부패 의심·낙과, 농민 추정 1,800㎡."""
+    return ObservationInput(
+        observation_id="OBS-0003",
+        observation_type=ObservationType.FOLLOW_UP,
+        observed_at=_at(11, 15, 0),
+        submitted_at=_at(11, 15, 30),
+        description="상처 부위가 변색되고 일부 과실에서 부패가 의심됨. 낙과가 생김",
+        symptoms=["변색", "부패 의심", "낙과"],
+        estimated_damage_area_m2=1800,
+        evidences=[
+            _evidence("EV-0007", PhotoSubject.CLOSE_UP, _at(11, 14, 40)),
+            _evidence("EV-0008", PhotoSubject.DAMAGE_ZONE, _at(11, 14, 45)),
+            _evidence("EV-0009", PhotoSubject.FIELD_OVERVIEW, _at(11, 14, 50)),
+        ],
+    )
+
+
+def all_observations() -> list[ObservationInput]:
+    return [initial_observation(reinforced=True), day3_observation(), day5_observation()]
+
+
 # ---------------------------------------------------------------------------
 # 엔드포인트별 요청 예시
 # ---------------------------------------------------------------------------
@@ -83,3 +121,11 @@ def initial_observation(reinforced: bool = False) -> ObservationInput:
 
 def review_request(reinforced: bool = False) -> ReviewRequest:
     return ReviewRequest(report=report(), observation=initial_observation(reinforced))
+
+
+def temporal_request() -> TemporalRequest:
+    return TemporalRequest(
+        report=report(),
+        previous_observations=[initial_observation(reinforced=True), day3_observation()],
+        current_observation=day5_observation(),
+    )
