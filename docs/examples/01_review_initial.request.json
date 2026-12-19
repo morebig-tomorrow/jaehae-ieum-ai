@@ -1,0 +1,40 @@
+{
+  "report": {
+    "report_id": "JEJU-2026-0001",
+    "disaster_event_id": "EVT-2026-JEJU-HAIL-1206",
+    "disaster_type": "HAIL",
+    "disaster_occurred_at": "2026-12-06",
+    "reported_at": "2026-12-07T10:30:00+09:00",
+    "region": "남원읍",
+    "crop_type": "노지감귤",
+    "cultivation_area_m2": 3300.0,
+    "initial_damage_area_m2": 1000.0
+  },
+  "observation": {
+    "observation_id": "OBS-0001",
+    "observation_type": "INITIAL",
+    "observed_at": "2026-12-07T09:30:00+09:00",
+    "submitted_at": "2026-12-07T10:30:00+09:00",
+    "description": "감귤 표면이 상하고 일부 과실이 파손됨",
+    "symptoms": [],
+    "estimated_damage_area_m2": 1000.0,
+    "evidences": [
+      {
+        "evidence_id": "EV-0001",
+        "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0001.jpg",
+        "captured_at": "2026-12-07T09:40:00+09:00",
+        "subject": "CLOSE_UP",
+        "source": "FARMER",
+        "note": null
+      },
+      {
+        "evidence_id": "EV-0002",
+        "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0002.jpg",
+        "captured_at": "2026-12-07T09:42:00+09:00",
+        "subject": "CLOSE_UP",
+        "source": "FARMER",
+        "note": null
+      }
+    ]
+  }
+}

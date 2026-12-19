@@ -1,0 +1,47 @@
+{
+  "success": true,
+  "report_id": "JEJU-2026-0001",
+  "result": {
+    "opinion": [
+      {
+        "text": "현장 확인 결과 다음 현상이 확인되었습니다: 과피 상처, 부패 의심.",
+        "basis": "FIELD_CONFIRMED",
+        "evidence_ids": [
+          "EV-1001",
+          "EV-1002"
+        ]
+      },
+      {
+        "text": "현장 실측 피해 면적은 1,650㎡이며, 농민 추정 면적(1,800㎡)과 구분하여 기재합니다.",
+        "basis": "FIELD_CONFIRMED",
+        "evidence_ids": [
+          "EV-1001",
+          "EV-1002",
+          "EV-1003"
+        ]
+      },
+      {
+        "text": "재해 관련성 검토: 과피 상처 위치와 부패 부위가 일치하여 12/6 우박 피해와 관련성이 있음.",
+        "basis": "FIELD_CONFIRMED",
+        "evidence_ids": []
+      }
+    ],
+    "document_type": "INSPECTION_REGISTER",
+    "unconfirmed_items": [
+      {
+        "item_id": "S-05",
+        "label": "낙과 확인",
+        "reason": "낙과 일부가 수거되어 범위 확인 불가"
+      }
+    ],
+    "evidence_ids": [
+      "EV-1001",
+      "EV-1002",
+      "EV-1003"
+    ],
+    "disclaimer": "AI가 작성한 초안입니다. 법적 절차에 따른 확인·날인과 최종 피해 판정은 별도로 진행합니다."
+  },
+  "next_action": "AWAIT_OFFICER_REVIEW",
+  "errors": [],
+  "mode": "mock"
+}

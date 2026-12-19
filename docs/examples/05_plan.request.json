@@ -1,0 +1,394 @@
+{
+  "report": {
+    "report_id": "JEJU-2026-0001",
+    "disaster_event_id": "EVT-2026-JEJU-HAIL-1206",
+    "disaster_type": "HAIL",
+    "disaster_occurred_at": "2026-12-06",
+    "reported_at": "2026-12-07T10:30:00+09:00",
+    "region": "남원읍",
+    "crop_type": "노지감귤",
+    "cultivation_area_m2": 3300.0,
+    "initial_damage_area_m2": 1000.0
+  },
+  "observations": [
+    {
+      "observation_id": "OBS-0001",
+      "observation_type": "INITIAL",
+      "observed_at": "2026-12-07T09:30:00+09:00",
+      "submitted_at": "2026-12-07T10:30:00+09:00",
+      "description": "감귤 표면이 상하고 일부 과실이 파손됨",
+      "symptoms": [],
+      "estimated_damage_area_m2": 1000.0,
+      "evidences": [
+        {
+          "evidence_id": "EV-0001",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0001.jpg",
+          "captured_at": "2026-12-07T09:40:00+09:00",
+          "subject": "CLOSE_UP",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0002",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0002.jpg",
+          "captured_at": "2026-12-07T09:42:00+09:00",
+          "subject": "CLOSE_UP",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0003",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0003.jpg",
+          "captured_at": "2026-12-07T10:05:00+09:00",
+          "subject": "WHOLE_TREE",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0004",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0004.jpg",
+          "captured_at": "2026-12-07T10:08:00+09:00",
+          "subject": "FIELD_OVERVIEW",
+          "source": "FARMER",
+          "note": null
+        }
+      ]
+    },
+    {
+      "observation_id": "OBS-0002",
+      "observation_type": "FOLLOW_UP",
+      "observed_at": "2026-12-09T14:00:00+09:00",
+      "submitted_at": "2026-12-09T14:20:00+09:00",
+      "description": "기존 상처 부위 재확인",
+      "symptoms": [],
+      "estimated_damage_area_m2": null,
+      "evidences": [
+        {
+          "evidence_id": "EV-0005",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0005.jpg",
+          "captured_at": "2026-12-09T13:50:00+09:00",
+          "subject": "CLOSE_UP",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0006",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0006.jpg",
+          "captured_at": "2026-12-09T13:55:00+09:00",
+          "subject": "WHOLE_TREE",
+          "source": "FARMER",
+          "note": null
+        }
+      ]
+    },
+    {
+      "observation_id": "OBS-0003",
+      "observation_type": "FOLLOW_UP",
+      "observed_at": "2026-12-11T15:00:00+09:00",
+      "submitted_at": "2026-12-11T15:30:00+09:00",
+      "description": "상처 부위가 변색되고 일부 과실에서 부패가 의심됨. 낙과가 생김",
+      "symptoms": [
+        "변색",
+        "부패 의심",
+        "낙과"
+      ],
+      "estimated_damage_area_m2": 1800.0,
+      "evidences": [
+        {
+          "evidence_id": "EV-0007",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0007.jpg",
+          "captured_at": "2026-12-11T14:40:00+09:00",
+          "subject": "CLOSE_UP",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0008",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0008.jpg",
+          "captured_at": "2026-12-11T14:45:00+09:00",
+          "subject": "DAMAGE_ZONE",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0009",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0009.jpg",
+          "captured_at": "2026-12-11T14:50:00+09:00",
+          "subject": "FIELD_OVERVIEW",
+          "source": "FARMER",
+          "note": null
+        }
+      ]
+    }
+  ],
+  "review_result": {
+    "observed_damage": [
+      {
+        "phenomenon": "과피 상처",
+        "description": "과실 표면에 우박 충격으로 보이는 상처가 관찰됩니다.",
+        "certainty": "OBSERVED",
+        "source": "AI_PHOTO",
+        "evidence_ids": [
+          "EV-0001",
+          "EV-0002"
+        ]
+      },
+      {
+        "phenomenon": "과실 파손",
+        "description": "일부 과실이 갈라지거나 깨진 모습이 관찰됩니다.",
+        "certainty": "OBSERVED",
+        "source": "AI_PHOTO",
+        "evidence_ids": [
+          "EV-0001",
+          "EV-0002"
+        ]
+      }
+    ],
+    "evidence_quality": [
+      {
+        "evidence_id": "EV-0001",
+        "crop_identifiable": "GOOD",
+        "focus": "GOOD",
+        "brightness": "GOOD",
+        "coverage": "POOR",
+        "overall": "GOOD",
+        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다."
+      },
+      {
+        "evidence_id": "EV-0002",
+        "crop_identifiable": "GOOD",
+        "focus": "GOOD",
+        "brightness": "GOOD",
+        "coverage": "POOR",
+        "overall": "GOOD",
+        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다."
+      },
+      {
+        "evidence_id": "EV-0003",
+        "crop_identifiable": "GOOD",
+        "focus": "GOOD",
+        "brightness": "GOOD",
+        "coverage": "GOOD",
+        "overall": "GOOD",
+        "note": null
+      },
+      {
+        "evidence_id": "EV-0004",
+        "crop_identifiable": "GOOD",
+        "focus": "GOOD",
+        "brightness": "GOOD",
+        "coverage": "GOOD",
+        "overall": "GOOD",
+        "note": null
+      }
+    ],
+    "consistency": {
+      "status": "CONSISTENT",
+      "explanation": "신고 설명과 사진에서 관찰되는 현상이 일치합니다.",
+      "evidence_ids": [
+        "EV-0001",
+        "EV-0002"
+      ]
+    },
+    "satisfied_evidence": [
+      {
+        "type": "CLOSE_UP",
+        "label": "피해 부위 근접 사진",
+        "evidence_ids": [
+          "EV-0001",
+          "EV-0002"
+        ]
+      },
+      {
+        "type": "WHOLE_TREE",
+        "label": "나무 전체 사진",
+        "evidence_ids": [
+          "EV-0003"
+        ]
+      },
+      {
+        "type": "FIELD_OVERVIEW",
+        "label": "농지 전경 사진",
+        "evidence_ids": [
+          "EV-0004"
+        ]
+      }
+    ],
+    "missing_evidence": [],
+    "guidance": [],
+    "farmer_message": "제출하신 사진으로 피해 현상과 범위를 확인할 수 있습니다. 신고를 제출해주세요.",
+    "review_items": [
+      {
+        "item": "실제 피해 면적 측정",
+        "reason": "농민 추정 면적(1,000㎡)은 사진으로 확인할 수 없습니다.",
+        "evidence_ids": []
+      },
+      {
+        "item": "피해 진행 여부 재관찰",
+        "reason": "이 재해 유형은 수일 뒤 부패·낙과 등으로 피해가 드러날 수 있습니다.",
+        "evidence_ids": [
+          "EV-0001",
+          "EV-0002"
+        ]
+      }
+    ],
+    "recheck_recommended": true
+  },
+  "temporal_results": [
+    {
+      "new_observations": [
+        {
+          "phenomenon": "변색",
+          "description": "추가 사진에서 변색 증상이 새롭게 관찰됩니다.",
+          "certainty": "SUSPECTED",
+          "source": "AI_PHOTO",
+          "evidence_ids": [
+            "EV-0007",
+            "EV-0008",
+            "EV-0009"
+          ]
+        },
+        {
+          "phenomenon": "부패 의심",
+          "description": "추가 사진에서 부패 의심 증상이 새롭게 관찰됩니다.",
+          "certainty": "SUSPECTED",
+          "source": "AI_PHOTO",
+          "evidence_ids": [
+            "EV-0007",
+            "EV-0008",
+            "EV-0009"
+          ]
+        },
+        {
+          "phenomenon": "낙과",
+          "description": "농민이 낙과를 추가로 신고했습니다. 사진으로 범위는 확인되지 않습니다.",
+          "certainty": "SUSPECTED",
+          "source": "FARMER_REPORT",
+          "evidence_ids": []
+        }
+      ],
+      "persistent_observations": [
+        {
+          "phenomenon": "과피 상처",
+          "description": "이전과 동일하게 과피 상처가 관찰됩니다.",
+          "certainty": "OBSERVED",
+          "source": "AI_PHOTO",
+          "evidence_ids": [
+            "EV-0001",
+            "EV-0007"
+          ]
+        }
+      ],
+      "comparison": [
+        {
+          "item": "과피 상처",
+          "before": "관찰됨",
+          "after": "관찰됨",
+          "change": "PERSISTENT",
+          "evidence_ids": [
+            "EV-0001",
+            "EV-0007"
+          ]
+        },
+        {
+          "item": "변색",
+          "before": "확인되지 않음",
+          "after": "새롭게 관찰됨",
+          "change": "NEW",
+          "evidence_ids": [
+            "EV-0007",
+            "EV-0008",
+            "EV-0009"
+          ]
+        },
+        {
+          "item": "부패 의심",
+          "before": "확인되지 않음",
+          "after": "새롭게 관찰됨",
+          "change": "NEW",
+          "evidence_ids": [
+            "EV-0007",
+            "EV-0008",
+            "EV-0009"
+          ]
+        },
+        {
+          "item": "낙과",
+          "before": "신고 없음",
+          "after": "농민이 추가 신고",
+          "change": "FARMER_REPORTED",
+          "evidence_ids": []
+        },
+        {
+          "item": "증거자료",
+          "before": "사진 6장",
+          "after": "추가 사진 3장",
+          "change": "NEW",
+          "evidence_ids": [
+            "EV-0007",
+            "EV-0008",
+            "EV-0009"
+          ]
+        }
+      ],
+      "comparability": "SAME",
+      "comparability_reason": "이전과 같은 촬영 대상(농지 전경 등)이 포함되어 같은 구역으로 비교할 수 있습니다.",
+      "uncertainty": [
+        "부패 의심 등은 사진상 색 변화로 추정한 것으로 현장 확인이 필요합니다.",
+        "이전 사진과 같은 과실을 촬영했는지는 확인되지 않습니다."
+      ],
+      "review_items": [
+        {
+          "item": "변색 현장 확인",
+          "reason": "사진 추정",
+          "evidence_ids": [
+            "EV-0007",
+            "EV-0008",
+            "EV-0009"
+          ]
+        },
+        {
+          "item": "부패 의심 현장 확인",
+          "reason": "사진 추정",
+          "evidence_ids": [
+            "EV-0007",
+            "EV-0008",
+            "EV-0009"
+          ]
+        },
+        {
+          "item": "낙과 현장 확인",
+          "reason": "농민 신고 내용",
+          "evidence_ids": []
+        }
+      ],
+      "supplement_recommended": true,
+      "supplement_reason": "최초 신고 이후 새로운 피해 현상이 기록되었습니다.",
+      "current_observation_id": "OBS-0003",
+      "compared_observation_ids": [
+        "OBS-0001",
+        "OBS-0002"
+      ],
+      "area_change": {
+        "before_m2": 1000.0,
+        "after_m2": 1800.0,
+        "source": "FARMER_ESTIMATE",
+        "is_official": false
+      },
+      "evidence_ids": [
+        "EV-0001",
+        "EV-0002",
+        "EV-0003",
+        "EV-0004",
+        "EV-0005",
+        "EV-0006",
+        "EV-0007",
+        "EV-0008",
+        "EV-0009"
+      ]
+    }
+  ],
+  "waiting_days": 6,
+  "admin_urgent": false,
+  "admin_urgency_note": null
+}

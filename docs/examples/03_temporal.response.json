@@ -1,0 +1,159 @@
+{
+  "success": true,
+  "report_id": "JEJU-2026-0001",
+  "result": {
+    "new_observations": [
+      {
+        "phenomenon": "변색",
+        "description": "추가 사진에서 변색 증상이 새롭게 관찰됩니다.",
+        "certainty": "SUSPECTED",
+        "source": "AI_PHOTO",
+        "evidence_ids": [
+          "EV-0007",
+          "EV-0008",
+          "EV-0009"
+        ]
+      },
+      {
+        "phenomenon": "부패 의심",
+        "description": "추가 사진에서 부패 의심 증상이 새롭게 관찰됩니다.",
+        "certainty": "SUSPECTED",
+        "source": "AI_PHOTO",
+        "evidence_ids": [
+          "EV-0007",
+          "EV-0008",
+          "EV-0009"
+        ]
+      },
+      {
+        "phenomenon": "낙과",
+        "description": "농민이 낙과를 추가로 신고했습니다. 사진으로 범위는 확인되지 않습니다.",
+        "certainty": "SUSPECTED",
+        "source": "FARMER_REPORT",
+        "evidence_ids": []
+      }
+    ],
+    "persistent_observations": [
+      {
+        "phenomenon": "과피 상처",
+        "description": "이전과 동일하게 과피 상처가 관찰됩니다.",
+        "certainty": "OBSERVED",
+        "source": "AI_PHOTO",
+        "evidence_ids": [
+          "EV-0001",
+          "EV-0007"
+        ]
+      }
+    ],
+    "comparison": [
+      {
+        "item": "과피 상처",
+        "before": "관찰됨",
+        "after": "관찰됨",
+        "change": "PERSISTENT",
+        "evidence_ids": [
+          "EV-0001",
+          "EV-0007"
+        ]
+      },
+      {
+        "item": "변색",
+        "before": "확인되지 않음",
+        "after": "새롭게 관찰됨",
+        "change": "NEW",
+        "evidence_ids": [
+          "EV-0007",
+          "EV-0008",
+          "EV-0009"
+        ]
+      },
+      {
+        "item": "부패 의심",
+        "before": "확인되지 않음",
+        "after": "새롭게 관찰됨",
+        "change": "NEW",
+        "evidence_ids": [
+          "EV-0007",
+          "EV-0008",
+          "EV-0009"
+        ]
+      },
+      {
+        "item": "낙과",
+        "before": "신고 없음",
+        "after": "농민이 추가 신고",
+        "change": "FARMER_REPORTED",
+        "evidence_ids": []
+      },
+      {
+        "item": "증거자료",
+        "before": "사진 6장",
+        "after": "추가 사진 3장",
+        "change": "NEW",
+        "evidence_ids": [
+          "EV-0007",
+          "EV-0008",
+          "EV-0009"
+        ]
+      }
+    ],
+    "comparability": "SAME",
+    "comparability_reason": "이전과 같은 촬영 대상(농지 전경 등)이 포함되어 같은 구역으로 비교할 수 있습니다.",
+    "uncertainty": [
+      "부패 의심 등은 사진상 색 변화로 추정한 것으로 현장 확인이 필요합니다.",
+      "이전 사진과 같은 과실을 촬영했는지는 확인되지 않습니다."
+    ],
+    "review_items": [
+      {
+        "item": "변색 현장 확인",
+        "reason": "사진 추정",
+        "evidence_ids": [
+          "EV-0007",
+          "EV-0008",
+          "EV-0009"
+        ]
+      },
+      {
+        "item": "부패 의심 현장 확인",
+        "reason": "사진 추정",
+        "evidence_ids": [
+          "EV-0007",
+          "EV-0008",
+          "EV-0009"
+        ]
+      },
+      {
+        "item": "낙과 현장 확인",
+        "reason": "농민 신고 내용",
+        "evidence_ids": []
+      }
+    ],
+    "supplement_recommended": true,
+    "supplement_reason": "최초 신고 이후 새로운 피해 현상이 기록되었습니다.",
+    "current_observation_id": "OBS-0003",
+    "compared_observation_ids": [
+      "OBS-0001",
+      "OBS-0002"
+    ],
+    "area_change": {
+      "before_m2": 1000.0,
+      "after_m2": 1800.0,
+      "source": "FARMER_ESTIMATE",
+      "is_official": false
+    },
+    "evidence_ids": [
+      "EV-0001",
+      "EV-0002",
+      "EV-0003",
+      "EV-0004",
+      "EV-0005",
+      "EV-0006",
+      "EV-0007",
+      "EV-0008",
+      "EV-0009"
+    ]
+  },
+  "next_action": "CREATE_SUPPLEMENT_DRAFT",
+  "errors": [],
+  "mode": "mock"
+}

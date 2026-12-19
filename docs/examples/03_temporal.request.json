@@ -1,0 +1,124 @@
+{
+  "report": {
+    "report_id": "JEJU-2026-0001",
+    "disaster_event_id": "EVT-2026-JEJU-HAIL-1206",
+    "disaster_type": "HAIL",
+    "disaster_occurred_at": "2026-12-06",
+    "reported_at": "2026-12-07T10:30:00+09:00",
+    "region": "남원읍",
+    "crop_type": "노지감귤",
+    "cultivation_area_m2": 3300.0,
+    "initial_damage_area_m2": 1000.0
+  },
+  "previous_observations": [
+    {
+      "observation_id": "OBS-0001",
+      "observation_type": "INITIAL",
+      "observed_at": "2026-12-07T09:30:00+09:00",
+      "submitted_at": "2026-12-07T10:30:00+09:00",
+      "description": "감귤 표면이 상하고 일부 과실이 파손됨",
+      "symptoms": [],
+      "estimated_damage_area_m2": 1000.0,
+      "evidences": [
+        {
+          "evidence_id": "EV-0001",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0001.jpg",
+          "captured_at": "2026-12-07T09:40:00+09:00",
+          "subject": "CLOSE_UP",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0002",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0002.jpg",
+          "captured_at": "2026-12-07T09:42:00+09:00",
+          "subject": "CLOSE_UP",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0003",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0003.jpg",
+          "captured_at": "2026-12-07T10:05:00+09:00",
+          "subject": "WHOLE_TREE",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0004",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0004.jpg",
+          "captured_at": "2026-12-07T10:08:00+09:00",
+          "subject": "FIELD_OVERVIEW",
+          "source": "FARMER",
+          "note": null
+        }
+      ]
+    },
+    {
+      "observation_id": "OBS-0002",
+      "observation_type": "FOLLOW_UP",
+      "observed_at": "2026-12-09T14:00:00+09:00",
+      "submitted_at": "2026-12-09T14:20:00+09:00",
+      "description": "기존 상처 부위 재확인",
+      "symptoms": [],
+      "estimated_damage_area_m2": null,
+      "evidences": [
+        {
+          "evidence_id": "EV-0005",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0005.jpg",
+          "captured_at": "2026-12-09T13:50:00+09:00",
+          "subject": "CLOSE_UP",
+          "source": "FARMER",
+          "note": null
+        },
+        {
+          "evidence_id": "EV-0006",
+          "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0006.jpg",
+          "captured_at": "2026-12-09T13:55:00+09:00",
+          "subject": "WHOLE_TREE",
+          "source": "FARMER",
+          "note": null
+        }
+      ]
+    }
+  ],
+  "current_observation": {
+    "observation_id": "OBS-0003",
+    "observation_type": "FOLLOW_UP",
+    "observed_at": "2026-12-11T15:00:00+09:00",
+    "submitted_at": "2026-12-11T15:30:00+09:00",
+    "description": "상처 부위가 변색되고 일부 과실에서 부패가 의심됨. 낙과가 생김",
+    "symptoms": [
+      "변색",
+      "부패 의심",
+      "낙과"
+    ],
+    "estimated_damage_area_m2": 1800.0,
+    "evidences": [
+      {
+        "evidence_id": "EV-0007",
+        "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0007.jpg",
+        "captured_at": "2026-12-11T14:40:00+09:00",
+        "subject": "CLOSE_UP",
+        "source": "FARMER",
+        "note": null
+      },
+      {
+        "evidence_id": "EV-0008",
+        "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0008.jpg",
+        "captured_at": "2026-12-11T14:45:00+09:00",
+        "subject": "DAMAGE_ZONE",
+        "source": "FARMER",
+        "note": null
+      },
+      {
+        "evidence_id": "EV-0009",
+        "image_url": "https://storage.example.com/reports/JEJU-2026-0001/ev-0009.jpg",
+        "captured_at": "2026-12-11T14:50:00+09:00",
+        "subject": "FIELD_OVERVIEW",
+        "source": "FARMER",
+        "note": null
+      }
+    ]
+  }
+}
