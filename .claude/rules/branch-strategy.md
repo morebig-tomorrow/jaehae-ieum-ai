@@ -24,7 +24,7 @@ GitHub Flow를 따른다. `develop` 브랜치는 두지 않는다. Backend 저�
 | refactor | 동작 변화 없는 구조 개선 | `refactor/llm-client` |
 | docs | 문서 | `docs/api-contract-update` |
 | chore | 빌드, 설정, 의존성 | `chore/add-pillow` |
-| test | 테스트 | `test/temporal-agent` |
+| test | 테스트 | `test/plan-agent` |
 
 - 설명 부분은 영문 소문자와 하이픈(kebab-case)으로 짧게 쓴다.
 - 공백, 한글, 대문자, 밑줄은 쓰지 않는다.

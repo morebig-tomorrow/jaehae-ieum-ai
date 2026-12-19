@@ -6,7 +6,6 @@ from app.schemas.common import DamageItemInput, DamageQuantity, ObservationInput
 
 OBSERVATION_TYPE_LABELS = {
     ObservationType.INITIAL: "최초 신고",
-    ObservationType.FOLLOW_UP: "추가 기록",
     ObservationType.INSPECTION: "현장조사",
 }
 
@@ -49,15 +48,6 @@ def quantity(q: DamageQuantity | None) -> str:
     return f"{number}{q.unit or '(단위 미상)'}"
 
 
-def same_unit(a: DamageQuantity | None, b: DamageQuantity | None) -> bool:
-    """두 값이 같은 단위로 적혀 비교할 수 있는지. 단위가 없으면 비교하지 않는다."""
-    if a is None or b is None or a.value is None or b.value is None:
-        return False
-    if not a.unit or not b.unit:
-        return False
-    return a.unit.strip() == b.unit.strip()
-
-
 def symptoms_text(obs: ObservationInput) -> str:
     """LLM 입력용. 증상을 고르지 않은 것을 '증상 없음'으로 읽지 않도록 구분해 적는다."""
     return ", ".join(obs.symptoms) if obs.symptoms else "선택 안 함"
@@ -72,8 +62,6 @@ def observation_line(obs: ObservationInput) -> str:
     when = obs.observed_at.strftime("%m/%d") if obs.observed_at else "날짜 미상"
     parts = [obs.description or ", ".join(obs.symptoms) or "내용 없음"]
     parts.append(f"사진 {len(obs.evidences)}장")
-    for est in obs.item_estimates:
-        parts.append(f"{item_no_text(est.item_no)} 신고인 추정 {quantity(est.reported_quantity)}")
     return f"{when} {OBSERVATION_TYPE_LABELS[obs.observation_type]}: {', '.join(parts)}"
 
 

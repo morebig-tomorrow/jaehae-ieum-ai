@@ -1,6 +1,5 @@
 """Document (POST /ai/document) 요청·응답 모델. 계약: docs/api-contract.md
 
-- SUPPLEMENT_REQUEST: 보완 요청서의 의견 초안
 - INSPECTION_REGISTER: 조사대장(별지 제4호 참고 축약형)의 의견 초안
 
 AI Service는 의견 문장, 미확인 항목, 근거 ID만 돌려준다.
@@ -9,7 +8,7 @@ AI Service는 의견 문장, 미확인 항목, 근거 ID만 돌려준다.
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -20,11 +19,7 @@ from app.schemas.common import (
     Opinion,
     ReportInput,
 )
-from app.schemas.temporal import TemporalResult
 
-SUPPLEMENT_DISCLAIMER = (
-    "AI가 작성한 초안입니다. 공식 보완 접수 여부는 담당자가 검토하여 결정합니다."
-)
 INSPECTION_DISCLAIMER = (
     "AI가 작성한 초안입니다. 법적 절차에 따른 확인·날인과 최종 피해 판정은 별도로 진행합니다."
 )
@@ -32,14 +27,6 @@ INSPECTION_DISCLAIMER = (
 # ---------------------------------------------------------------------------
 # 요청
 # ---------------------------------------------------------------------------
-
-
-class SupplementDocumentRequest(BaseModel):
-    document_type: Literal["SUPPLEMENT_REQUEST"] = "SUPPLEMENT_REQUEST"
-    report: ReportInput
-    initial_observation: ObservationInput
-    current_observation: ObservationInput
-    temporal_result: TemporalResult = Field(description="/ai/temporal 의 result")
 
 
 class ChecklistValue(StrEnum):
@@ -91,21 +78,12 @@ class InspectionDocumentRequest(BaseModel):
     inspection: InspectionInput
 
 
-DocumentRequest = Annotated[
-    SupplementDocumentRequest | InspectionDocumentRequest,
-    Field(discriminator="document_type"),
-]
+DocumentRequest = InspectionDocumentRequest
 
 
 # ---------------------------------------------------------------------------
 # LLM(또는 Mock)이 채우는 부분
 # ---------------------------------------------------------------------------
-
-
-class SupplementDraft(BaseModel):
-    change_summary: str = Field(description="추가로 확인된 변화 요약")
-    opinion: list[Opinion]
-    recommendation: str = Field(description="담당자에게 권하는 다음 확인")
 
 
 class InspectionDraft(BaseModel):
@@ -124,12 +102,6 @@ class UnconfirmedItem(BaseModel):
     damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
-class SupplementDocumentResult(SupplementDraft):
-    document_type: Literal["SUPPLEMENT_REQUEST"] = "SUPPLEMENT_REQUEST"
-    evidence_ids: list[str] = Field(description="근거 사진 ID")
-    disclaimer: str = SUPPLEMENT_DISCLAIMER
-
-
 class InspectionDocumentResult(InspectionDraft):
     document_type: Literal["INSPECTION_REGISTER"] = "INSPECTION_REGISTER"
     unconfirmed_items: list[UnconfirmedItem]
@@ -137,7 +109,4 @@ class InspectionDocumentResult(InspectionDraft):
     disclaimer: str = INSPECTION_DISCLAIMER
 
 
-DocumentResult = Annotated[
-    SupplementDocumentResult | InspectionDocumentResult,
-    Field(discriminator="document_type"),
-]
+DocumentResult = InspectionDocumentResult

@@ -3,8 +3,8 @@
 import pytest
 
 from app.agents import plan
-from tests.analysis_fixtures.plan import mock_plan
 from app.schemas.plan import Complexity, PriorityReason, PriorityReasonType
+from tests.analysis_fixtures.plan import mock_plan
 from tests.fakes import FakeLLM
 from tests.test_plan import _full_request
 
@@ -35,19 +35,14 @@ def test_plan_live_sends_history_and_results_as_text(live_client, fake_llm):
     assert {c["type"] for c in content} == {"input_text"}
     texts = [c["text"] for c in content]
     headers = [t.splitlines()[0] for t in texts if t.startswith("## 관찰")]
-    assert headers == [
-        "## 관찰: OBS-0001 (최초 신고)",
-        "## 관찰: OBS-0002 (추가 기록)",
-        "## 관찰: OBS-0003 (추가 기록)",
-    ]
+    assert headers == ["## 관찰: OBS-0001 (최초 신고)"]
     joined = "\n".join(texts)
     assert "## 신고 검토 결과" in joined
-    assert "## 시점 비교 결과 (이번 관찰 OBS-0003)" in joined
-    assert "1번 ① 신고인 추정 피해물량: 1,800㎡ (신고인 추정값)" in joined
+    assert "시점 비교" not in joined
     assert "1번 ① 노지감귤: 총면적 3,300㎡, 신고 피해물량 1,000㎡ (신고인 추정값)" in joined
     assert "대기" not in joined  # 대기일·관리자 시급성은 코드가 붙이므로 보내지 않는다
     assert fake.kwargs["agent"] == "plan"
-    assert fake.kwargs["prompt_version"] == "plan-v5"
+    assert fake.kwargs["prompt_version"] == "plan-v6"
 
 
 def test_plan_live_code_owns_ids_minutes_and_reasons(live_client, fake_llm):

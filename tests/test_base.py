@@ -22,7 +22,7 @@ def test_execute_success():
 def test_execute_timeout_returns_manual_input():
     async def slow():
         await asyncio.sleep(1)
-        return None, NextAction.NONE
+        return None, NextAction.READY_TO_SUBMIT
 
     res = run(execute("R-1", slow, agent="test", timeout_seconds=0.01, mode=AIMode.LIVE))
     assert not res.success and res.result is None

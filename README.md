@@ -11,10 +11,10 @@
 | 경로 | Agent | 입력 → 출력 | 우선순위 |
 |---|---|---|---|
 | `POST /ai/review` | Report Review | 신고서·사진 → 관찰 현상, 증거 품질, 부족한 증거, 촬영 가이드 | P0 |
-| `POST /ai/temporal` | Temporal Evidence | 이전·현재 관찰 → 신규·지속 현상, 비교 가능성, 불확실성, 보완 권장 | P0 |
-| `POST /ai/plan` | Inspection / Planning | 전체 타임라인 → 체크리스트, 복잡도, 예상 시간, 우선 사유 | P0 |
-| `POST /ai/document` | Document | 보완 요청서·조사대장의 의견 초안, 미확인 항목, 근거 ID | P0 |
-| `POST /ai/monitor` | Monitoring | 신고·관찰 → 사례 맞춤 재관찰 항목 | P1 |
+| `POST /ai/plan` | Inspection / Planning | 신고·검토 결과 → 체크리스트, 복잡도, 예상 시간, 우선 사유 | P0 |
+| `POST /ai/document` | Document | 현장조사 결과 → 조사대장 의견 초안, 미확인 항목, 근거 ID | P0 |
+
+신고인의 추가 피해 기록(시점별 비교, 보완 요청서, 재관찰)은 행정 절차에 없는 단계라서 두지 않는다.
 
 필드 단위 계약은 [docs/api-contract.md](docs/api-contract.md), 구조는 [ARCHITECTURE.md](ARCHITECTURE.md), 기술 스택은 [TECH.md](TECH.md), 작업 규칙은 [AGENTS.md](AGENTS.md)를 본다.
 
@@ -24,7 +24,7 @@
 app/
 ├── api/        # FastAPI 라우터
 ├── schemas/    # 요청·응답 Pydantic 모델 (Backend와의 계약)
-├── agents/     # review, temporal, plan, document + 공통 실행기
+├── agents/     # review, plan, document + 공통 실행기
 ├── llm/        # LLM 클라이언트, 사진 처리, 호출 로그
 └── prompts/    # Agent별 시스템 프롬프트와 버전
 scripts/        # 보조 스크립트

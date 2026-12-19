@@ -15,7 +15,6 @@ from app import demo_data
 from app.config import Settings, get_settings
 from app.main import app
 from app.schemas.review import ReviewResult
-from app.schemas.temporal import TemporalResult
 from tests.analysis_fixtures.install import use_analysis_fixtures
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "examples"
@@ -43,12 +42,10 @@ def main() -> None:
 
     with use_analysis_fixtures():
         call("01_review_initial", "/ai/review", demo_data.review_request())
-        review = call("02_review_reinforced", "/ai/review", demo_data.review_request(reinforced=True))
-        temporal = call("03_temporal", "/ai/temporal", demo_data.temporal_request())
-        temporal_result = TemporalResult.model_validate(temporal["result"])
-        call("04_document_supplement", "/ai/document", demo_data.supplement_request(temporal_result))
+        reinforced = demo_data.review_request(reinforced=True)
+        review = call("02_review_reinforced", "/ai/review", reinforced)
         review_result = ReviewResult.model_validate(review["result"])
-        call("05_plan", "/ai/plan", demo_data.plan_request(review_result, temporal_result))
+        call("05_plan", "/ai/plan", demo_data.plan_request(review_result))
         call("06_document_inspection", "/ai/document", demo_data.inspection_request())
 
     # AI 실패 예시: 호출 설정이 없는 경우

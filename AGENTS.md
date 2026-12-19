@@ -29,7 +29,7 @@
 
 - 작업 전 현재 브랜치, 코드 구조, AI 계약([docs/api-contract.md](docs/api-contract.md)), 담당 범위를 확인한다.
 - AI Service는 FastAPI 애플리케이션 하나로 유지하고 상태를 저장하지 않는다. 별도 Agent 서버, 멀티에이전트 프레임워크, 과도한 추상화를 넣지 않는다.
-- 사건 저장, 상태 전이, 필수 입력 검증, 재관찰 일정(P0), 조사팀 배치, 문서 템플릿 매핑과 버전 관리는 Backend 몫이다. 이 저장소에서 구현하지 않는다.
+- 사건 저장, 상태 전이, 필수 입력 검증, 조사팀 배치, 문서 템플릿 매핑과 버전 관리는 Backend 몫이다. 이 저장소에서 구현하지 않는다.
 - AI 계약(요청·응답 필드, `next_action`, 오류 코드)을 바꿀 때는 먼저 팀에 알리고 합의한다. 바꾸면 `docs/api-contract.md` 와 `docs/examples/` 를 같은 PR에서 갱신한다.
 - 모르는 값은 `UNKNOWN` 또는 `null` 로 둔다. 요청에 없는 `evidence_id` 나 확인되지 않은 수치를 만들지 않는다.
 - AI가 실패하면 `success=false`, `next_action=MANUAL_INPUT` 으로 응답한다. Backend의 신고·저장 흐름을 막지 않는다.

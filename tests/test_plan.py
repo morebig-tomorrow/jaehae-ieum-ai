@@ -1,24 +1,12 @@
 from app import demo_data
 from tests.analysis_fixtures.review import mock_review
-from tests.analysis_fixtures.temporal import mock_temporal
 
 
 def _full_request():
-    review = demo_data.review_request(reinforced=True)
-    temporal = demo_data.temporal_request()
-    from app.agents.temporal import area_changes
     from app.schemas.review import ReviewResult
-    from app.schemas.temporal import TemporalResult
 
-    review_result = ReviewResult(**dict(mock_review(review)))
-    temporal_result = TemporalResult(
-        **dict(mock_temporal(temporal)),
-        current_observation_id="OBS-0003",
-        compared_observation_ids=["OBS-0001", "OBS-0002"],
-        area_changes=area_changes(temporal),
-        evidence_ids=[],
-    )
-    return demo_data.plan_request(review_result, temporal_result)
+    review = demo_data.review_request(reinforced=True)
+    return demo_data.plan_request(ReviewResult(**dict(mock_review(review))))
 
 
 def _post(client, req):
@@ -44,10 +32,26 @@ def test_priority_reasons_from_code_and_analysis(client):
     req.admin_urgent = True
     types = [r["type"] for r in _post(client, req).json()["result"]["priority_reasons"]]
     assert types[:2] == ["ADMIN_URGENT", "WAITING_DAYS"]
-    assert "DAMAGE_EXPANSION" in types
+    assert "DAMAGE_EXPANSION" not in types
 
 
 def test_plan_without_previous_results(client):
     body = _post(client, demo_data.plan_request()).json()
     assert body["success"] is True
     assert "JEJU" not in body["result"]["history_summary"]
+
+
+def test_plan_rejects_follow_up_observation(client):
+    """추가 피해 기록(FOLLOW_UP)은 받지 않는다."""
+    body = demo_data.plan_request().model_dump(mode="json")
+    body["observations"][0]["observation_type"] = "FOLLOW_UP"
+    res = _post_json(client, body)
+    assert res.status_code == 422
+
+
+def test_temporal_endpoint_is_gone(client):
+    assert client.post("/ai/temporal", json={}).status_code == 404
+
+
+def _post_json(client, body):
+    return client.post("/ai/plan", json=body)

@@ -7,7 +7,6 @@ from app.agents.prompt_text import (
     ids_text,
     observation_text,
     report_lines,
-    temporal_result_text,
 )
 from app.config import Settings
 from app.llm.client import get_llm_client
@@ -95,8 +94,7 @@ async def _analyze_live(req: PlanRequest, settings: Settings) -> PlanAnalysis:
     texts += [observation_text(o, "관찰") for o in sort_observations(req.observations)]
     if req.review_result:
         texts.append(review_result_text(req.review_result))
-    texts += [temporal_result_text(t) for t in req.temporal_results]
-    texts.append("위 피해 이력과 분석 결과만으로 현장조사 계획을 제안하세요.")
+    texts.append("위 신고 기록과 검토 결과만으로 현장조사 계획을 제안하세요.")
     return await get_llm_client(settings).structured(
         agent="plan",
         report_id=req.report.report_id,

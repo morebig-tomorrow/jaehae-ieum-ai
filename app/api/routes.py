@@ -6,14 +6,13 @@ from fastapi import APIRouter, Body, Depends
 from pydantic import BaseModel
 
 from app import demo_data
-from app.agents import document, plan, review, temporal
+from app.agents import document, plan, review
 from app.agents.base import execute
 from app.config import Settings, get_settings
 from app.schemas.common import AIResponse
 from app.schemas.document import DocumentRequest, DocumentResult
 from app.schemas.plan import PlanRequest, PlanResult
 from app.schemas.review import ReviewRequest, ReviewResult
-from app.schemas.temporal import TemporalRequest, TemporalResult
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -48,23 +47,6 @@ async def review_report(
     )
 
 
-@router.post("/temporal", response_model=AIResponse[TemporalResult], summary="이전·현재 증거 비교")
-async def compare_evidence(
-    req: Annotated[
-        TemporalRequest,
-        Body(openapi_examples=_examples(day5=demo_data.temporal_request())),
-    ],
-    settings: SettingsDep,
-):
-    return await execute(
-        req.report.report_id,
-        lambda: temporal.run(req, settings),
-        agent="temporal",
-        timeout_seconds=settings.agent_timeout_seconds,
-        mode=settings.ai_mode,
-    )
-
-
 @router.post("/plan", response_model=AIResponse[PlanResult], summary="현장조사 체크리스트·복잡도")
 async def plan_inspection(
     req: Annotated[
@@ -85,7 +67,7 @@ async def plan_inspection(
 @router.post(
     "/document",
     response_model=AIResponse[DocumentResult],
-    summary="보완 요청서 / 조사대장 의견 초안",
+    summary="조사대장 의견 초안",
 )
 async def draft_document(
     req: Annotated[

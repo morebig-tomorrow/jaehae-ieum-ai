@@ -9,14 +9,12 @@ from pydantic import BaseModel, Field
 
 from app.schemas.common import ObservationInput, ReportInput
 from app.schemas.review import ReviewResult
-from app.schemas.temporal import TemporalResult
 
 
 class PlanRequest(BaseModel):
     report: ReportInput
-    observations: list[ObservationInput] = Field(description="전체 타임라인 (최초 신고 포함)")
+    observations: list[ObservationInput] = Field(description="최초 신고 관찰 (사진 목록 포함)")
     review_result: ReviewResult | None = None
-    temporal_results: list[TemporalResult] = Field(default_factory=list)
     waiting_days: int | None = Field(None, description="접수 후 대기일 (Backend 계산)")
     admin_urgent: bool = Field(False, description="관리자가 인정한 시급성")
     admin_urgency_note: str | None = None
@@ -54,7 +52,6 @@ class Complexity(StrEnum):
 class PriorityReasonType(StrEnum):
     WAITING_DAYS = "WAITING_DAYS"
     NEEDS_CONFIRMATION = "NEEDS_CONFIRMATION"
-    DAMAGE_EXPANSION = "DAMAGE_EXPANSION"
     ADMIN_URGENT = "ADMIN_URGENT"
 
 
@@ -81,9 +78,7 @@ class PlanAnalysis(BaseModel):
     case_checklist: list[CaseChecklistItem]
     complexity: Complexity
     complexity_reason: str
-    priority_reasons: list[PriorityReason] = Field(
-        description="확인 필요 사유·피해 확대 등 근거 기반 사유만"
-    )
+    priority_reasons: list[PriorityReason] = Field(description="현장 확인 필요 등 근거 기반 사유만")
 
 
 class PlanResult(BaseModel):

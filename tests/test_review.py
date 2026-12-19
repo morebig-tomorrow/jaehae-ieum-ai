@@ -13,7 +13,7 @@ def test_initial_photos_request_more_evidence(client):
     assert body["next_action"] == "REQUEST_MORE_EVIDENCE"
     missing = {m["type"] for m in body["result"]["missing_evidence"]}
     assert missing == {"WHOLE_TREE", "FIELD_OVERVIEW"}
-    assert body["result"]["recheck_recommended"] is True
+    assert "recheck_recommended" not in body["result"]
     assert "missing_fields" not in body["result"]
 
 

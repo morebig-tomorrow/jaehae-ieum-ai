@@ -2,14 +2,13 @@
 
 from app import demo_data
 from app.agents.base import keep_known_item_nos
-from tests.analysis_fixtures.review import mock_review
 from app.schemas.common import (
     DamageItemInput,
     DamageQuantity,
     EvidenceInput,
-    ItemEstimate,
     PhotoSubject,
 )
+from tests.analysis_fixtures.review import mock_review
 
 
 def _q(value: float, unit: str) -> DamageQuantity:
@@ -64,23 +63,6 @@ def test_review_checks_evidence_per_item(client):
     item2 = [f for f in result["observed_damage"] if f["damage_item_no"] == 2]
     assert item2 and all(f["evidence_ids"] == ["EV-0010"] for f in item2)
     assert any(m["label"].startswith("② 비가림 하우스") for m in result["missing_evidence"])
-
-
-def test_temporal_compares_only_same_unit(client):
-    req = demo_data.temporal_request()
-    _two_items(req.report)
-    # ① 단위가 바뀌면 늘었는지 판단하지 않는다. ② 같은 단위로 늘었다.
-    req.current_observation.item_estimates = [
-        ItemEstimate(item_no=1, reported_quantity=_q(300, "주")),
-        ItemEstimate(item_no=2, reported_quantity=_q(2, "동")),
-    ]
-    result = client.post("/ai/temporal", json=req.model_dump(mode="json")).json()["result"]
-
-    by_no = {c["damage_item_no"]: c for c in result["area_changes"]}
-    assert by_no[1]["increased"] is None
-    assert by_no[1]["before"] == {"value": 1000, "unit": "㎡"}
-    assert by_no[2]["increased"] is True and by_no[2]["before"] == {"value": 1, "unit": "동"}
-    assert result["supplement_recommended"] is True
 
 
 def test_plan_measures_each_item(client):
