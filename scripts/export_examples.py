@@ -44,10 +44,10 @@ def main() -> None:
         call("01_review_initial", "/ai/review", demo_data.review_request())
         reinforced = demo_data.review_request(reinforced=True)
         review = call("02_review_reinforced", "/ai/review", reinforced)
+        call("03_review_retake", "/ai/review", demo_data.review_retake_request())
         review_result = ReviewResult.model_validate(review["result"])
         call("05_plan", "/ai/plan", demo_data.plan_request(review_result))
         call("06_document_inspection", "/ai/document", demo_data.inspection_request())
-        call("07_photo_check", "/ai/photo-check", demo_data.photo_check_request())
 
     # AI 실패 예시: 호출 설정이 없는 경우
     failed = client.post("/ai/review", json=demo_data.review_request().model_dump(mode="json"))

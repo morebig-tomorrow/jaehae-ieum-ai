@@ -33,9 +33,8 @@ uv sync                                  # 의존성 설치
 cp .env.example .env                     # 로컬 설정
 uv run uvicorn app.main:app --reload     # 서버 실행 (app/main.py 추가 후)
 uv run pytest                            # 테스트
-uv run python -m scripts.review_live_check [사진...]  # review 실제 호출 확인 (과금)
+uv run python -m scripts.review_live_check [CLOSE_UP=a.jpg ...] [--retake]  # review 실제 호출·시간 측정 (과금)
 uv run python -m scripts.document_live_check         # 조사대장 실제 호출 확인 (과금)
-uv run python -m scripts.photo_check_live_check CLOSE_UP a.jpg [--compare-review]  # 사진 확인 시간 측정 (과금)
 uv run python -m scripts.plan_live_check             # 조사 계획 실제 호출 확인 (과금)
 uv run python -m scripts.flow_live_check             # review → plan → 조사대장 연속 실제 호출 (과금)
 uv run ruff check . && uv run ruff format .   # 린트·포맷
@@ -54,6 +53,7 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 | `LLM_TIMEOUT_SECONDS` | `60` | LLM 요청 1회 제한 |
 | `LLM_MAX_RETRIES` | `2` | SDK 자동 재시도 횟수 |
 | `AGENT_TIMEOUT_SECONDS` | `90` | Agent 1회 전체 제한. 넘으면 `LLM_TIMEOUT` |
+| `PHOTO_ANALYSIS_CONCURRENCY` | `4` | review 1단계에서 동시에 분석하는 사진 수 |
 | `IMAGE_MAX_EDGE_PX` | `2048` | 사진 긴 변 최대 픽셀 |
 | `IMAGE_FETCH_TIMEOUT_SECONDS` | `10` | 사진 다운로드 제한 |
 | `LLM_LOG_DIR` | (비움) | 지정하면 LLM 호출 기록을 이 폴더에 JSONL로 저장한다. 비우면 저장하지 않는다 |

@@ -3,20 +3,23 @@
 import asyncio
 import base64
 import io
+import re
 from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 
 from app import demo_data
-from app.agents import review
+from app.agents import photo_analysis, review
 from app.agents.base import AgentError
 from app.config import Settings
 from app.llm.client import LLMClient
 from app.llm.images import to_jpeg_data_url
-from app.prompts.review import VERSION
-from app.schemas.review import ReviewAnalysis
-from tests.analysis_fixtures.review import mock_review
+from app.prompts import photo_analysis as photo_prompt
+from app.prompts import review as review_prompt
+from app.schemas.common import PhotoAnalysisDraft, PhotoSubject, Quality
+from app.schemas.review import ReviewSummaryAnalysis
+from tests.analysis_fixtures.review import mock_photo_analysis, mock_review_summary
 from tests.fakes import FakeLLM
 
 
@@ -24,39 +27,100 @@ def _post(client, req):
     return client.post("/ai/review", json=req.model_dump(mode="json"))
 
 
+def _photo_id(content) -> str:
+    text = " ".join(c.get("text", "") for c in content)
+    return re.search(r"\[evidence_id: ([^\]]+)\]", text).group(1)
+
+
 @pytest.fixture
 def fake_llm(monkeypatch):
     def install(**kwargs):
         fake = FakeLLM(**kwargs)
+        monkeypatch.setattr(photo_analysis, "get_llm_client", lambda settings: fake)
         monkeypatch.setattr(review, "get_llm_client", lambda settings: fake)
         return fake
 
     return install
 
 
-def test_live_sends_photos_with_ids_and_filters_result(live_client, fake_llm):
-    req = demo_data.review_request()
-    analysis = mock_review(req)
-    # LLM이 없는 ID를 만들고, 사진 하나의 품질 평가를 빠뜨린 경우
-    analysis.observed_damage[0].evidence_ids.append("EV-9999")
-    analysis.evidence_quality = analysis.evidence_quality[1:]
-    fake = fake_llm(result=analysis)
+def _staged(req, blurry: str | None = None):
+    """사진 분석은 사진마다, 신고 검토는 고정 분석값을 돌려준다. 신고 검토에는 없는 ID를 섞는다."""
+    evidences = {e.evidence_id: e for e in req.observation.evidences}
+
+    def result(kwargs, content):
+        if kwargs["output_model"] is PhotoAnalysisDraft:
+            e = evidences[_photo_id(content)]
+            draft = mock_photo_analysis(req.report, e)
+            poor = {"focus": Quality.POOR}
+            return draft.model_copy(update=poor) if e.evidence_id == blurry else draft
+        summary = mock_review_summary(req, {}, [])
+        summary.consistency.evidence_ids = ["EV-0001", "EV-0003", "EV-9999"]
+        return summary
+
+    return result
+
+
+def _by_model(fake, model):
+    return [(k, c) for k, c in fake.requests if k["output_model"] is model]
+
+
+def test_live_analyzes_each_photo_then_summarizes_text_only(live_client, fake_llm):
+    req = demo_data.review_request(reinforced=True)
+    fake = fake_llm(result=_staged(req, blurry="EV-0003"))
 
     body = _post(live_client, req).json()
-
     assert body["success"] is True and body["mode"] == "live"
-    content = fake.calls[0]
-    ids = [e.evidence_id for e in req.observation.evidences]
-    assert [c["type"] for c in content].count("input_image") == len(ids)
-    captions = [c["text"] for c in content if c["type"] == "input_text"]
-    assert all(any(f"[evidence_id: {i}]" in t for t in captions) for i in ids)
-    assert "신고인 추정값" in captions[0]
-    assert fake.kwargs["agent"] == "review" and fake.kwargs["prompt_version"] == VERSION
+    assert body["next_action"] == "RETAKE_PHOTOS"
+
+    photo_calls = _by_model(fake, PhotoAnalysisDraft)
+    assert sorted(_photo_id(c) for _, c in photo_calls) == [
+        "EV-0001",
+        "EV-0002",
+        "EV-0003",
+        "EV-0004",
+    ]
+    for kwargs, content in photo_calls:
+        assert [c["type"] for c in content].count("input_image") == 1
+        assert kwargs["agent"] == "photo-analysis"
+        assert kwargs["prompt_version"] == photo_prompt.VERSION
+        assert kwargs["report_id"] == "JEJU-2026-0001"
+
+    [(kwargs, content)] = _by_model(fake, ReviewSummaryAnalysis)
+    assert all(c["type"] == "input_text" for c in content)
+    assert kwargs["agent"] == "review" and kwargs["prompt_version"] == review_prompt.VERSION
+    text = "\n".join(c["text"] for c in content)
+    assert "[evidence_id: EV-0003]" in text and "다시 촬영 필요(FOCUS)" in text
+    assert "신고인 추정값" in text
 
     result = body["result"]
-    assert "EV-9999" not in result["observed_damage"][0]["evidence_ids"]
-    assert [q["evidence_id"] for q in result["evidence_quality"]] == ids
-    assert result["evidence_quality"][0]["overall"] == "UNKNOWN"
+    # 다시 찍을 사진과 없는 ID는 신고 검토 근거에서 빠진다
+    assert result["consistency"]["evidence_ids"] == ["EV-0001"]
+    assert [p["status"] for p in result["photos"]] == ["SUITABLE", "SUITABLE", "RETAKE", "SUITABLE"]
+
+
+def test_live_sends_only_new_photos_to_model(live_client, fake_llm):
+    req = demo_data.review_retake_request()
+    fake = fake_llm(result=_staged(req))
+
+    body = _post(live_client, req).json()
+    assert body["success"] is True
+    assert sorted(_photo_id(c) for _, c in _by_model(fake, PhotoAnalysisDraft)) == [
+        "EV-0003",
+        "EV-0004",
+    ]
+    assert [p["reused"] for p in body["result"]["photos"]] == [True, True, False, False]
+
+
+def test_changed_subject_is_analyzed_again(live_client, fake_llm):
+    req = demo_data.review_retake_request()
+    first = req.observation.evidences[0]
+    first.subject = PhotoSubject.WHOLE_TREE
+    first.image_url = req.observation.evidences[2].image_url
+    fake = fake_llm(result=_staged(req))
+
+    body = _post(live_client, req).json()
+    assert "EV-0001" in [_photo_id(c) for _, c in _by_model(fake, PhotoAnalysisDraft)]
+    assert body["result"]["photos"][0]["reused"] is False
 
 
 def test_llm_failure_becomes_manual_input(live_client, fake_llm):
@@ -81,7 +145,9 @@ def test_missing_api_settings_becomes_manual_input(live_client):
     from app.config import get_settings
     from app.main import app
 
-    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, openai_api_key=None, openai_model=None)
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        _env_file=None, openai_api_key=None, openai_model=None
+    )
     body = _post(live_client, demo_data.review_request()).json()
     assert body["success"] is False and body["mode"] == "live"
     assert body["errors"][0]["code"] == "LLM_ERROR"
@@ -139,7 +205,7 @@ def test_llm_client_rejects_unusable_responses(response, code):
         prompt_version="review-v1",
         instructions="",
         content=[],
-        output_model=ReviewAnalysis,
+        output_model=ReviewSummaryAnalysis,
     )
     with pytest.raises(AgentError) as exc:
         asyncio.run(call)

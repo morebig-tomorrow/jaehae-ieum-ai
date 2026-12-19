@@ -28,6 +28,8 @@ class Settings(BaseSettings):
 
     agent_timeout_seconds: float = 90
 
+    photo_analysis_concurrency: int = 4
+
     image_max_edge_px: int = 2048
     image_fetch_timeout_seconds: float = 10
 

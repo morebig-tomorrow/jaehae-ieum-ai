@@ -1,0 +1,111 @@
+{
+  "report": {
+    "report_id": "JEJU-2026-0001",
+    "disaster_event_id": "EVT-2026-JEJU-HAIL-1206",
+    "disaster_type": "HAIL",
+    "disaster_name": "2026-12-06 제주 우박 (가상 시연 사례)",
+    "disaster_occurred_at": "2026-12-06",
+    "reported_at": "2026-12-07T10:30:00+09:00",
+    "region": "남원읍",
+    "damage_items": [
+      {
+        "item_no": 1,
+        "facility_name": "노지감귤",
+        "total_area_m2": 3300.0,
+        "reported_quantity": {
+          "value": 1000.0,
+          "unit": "㎡"
+        }
+      }
+    ]
+  },
+  "observation": {
+    "observation_id": "OBS-0001",
+    "observation_type": "INITIAL",
+    "observed_at": "2026-12-07T09:30:00+09:00",
+    "submitted_at": "2026-12-07T10:30:00+09:00",
+    "description": "감귤 표면이 상하고 일부 과실이 파손됨",
+    "symptoms": [],
+    "evidences": [
+      {
+        "evidence_id": "EV-0001",
+        "image_url": null,
+        "captured_at": "2026-12-07T09:40:00+09:00",
+        "subject": "CLOSE_UP",
+        "source": "FARMER",
+        "note": null,
+        "damage_item_no": 1,
+        "photo_analysis": {
+          "subject_match": "MATCH",
+          "crop_identifiable": "GOOD",
+          "focus": "GOOD",
+          "brightness": "GOOD",
+          "coverage": "GOOD",
+          "findings": [
+            {
+              "phenomenon": "과피 상처",
+              "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+              "certainty": "OBSERVED"
+            }
+          ],
+          "message": null,
+          "evidence_id": "EV-0001",
+          "subject": "CLOSE_UP",
+          "status": "SUITABLE",
+          "issues": [],
+          "reused": false
+        }
+      },
+      {
+        "evidence_id": "EV-0002",
+        "image_url": null,
+        "captured_at": "2026-12-07T09:42:00+09:00",
+        "subject": "CLOSE_UP",
+        "source": "FARMER",
+        "note": null,
+        "damage_item_no": 1,
+        "photo_analysis": {
+          "subject_match": "MATCH",
+          "crop_identifiable": "GOOD",
+          "focus": "GOOD",
+          "brightness": "GOOD",
+          "coverage": "GOOD",
+          "findings": [
+            {
+              "phenomenon": "과피 상처",
+              "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+              "certainty": "OBSERVED"
+            }
+          ],
+          "message": null,
+          "evidence_id": "EV-0002",
+          "subject": "CLOSE_UP",
+          "status": "SUITABLE",
+          "issues": [],
+          "reused": false
+        }
+      },
+      {
+        "evidence_id": "EV-0003",
+        "image_url": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC1RRRXhnpH/9k=",
+        "captured_at": "2026-12-07T10:05:00+09:00",
+        "subject": "WHOLE_TREE",
+        "source": "FARMER",
+        "note": "흔들린 사진",
+        "damage_item_no": 1,
+        "photo_analysis": null
+      },
+      {
+        "evidence_id": "EV-0004",
+        "image_url": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC1RRRXhnpH/9k=",
+        "captured_at": "2026-12-07T10:08:00+09:00",
+        "subject": "FIELD_OVERVIEW",
+        "source": "FARMER",
+        "note": null,
+        "damage_item_no": 1,
+        "photo_analysis": null
+      }
+    ]
+  },
+  "required_subjects": null
+}

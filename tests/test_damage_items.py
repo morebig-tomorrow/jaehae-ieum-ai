@@ -7,8 +7,9 @@ from app.schemas.common import (
     DamageQuantity,
     EvidenceInput,
     PhotoSubject,
+    ReviewItem,
 )
-from tests.analysis_fixtures.review import mock_review
+from app.schemas.review import Consistency, ConsistencyStatus, ReviewSummaryAnalysis
 
 
 def _q(value: float, unit: str) -> DamageQuantity:
@@ -80,7 +81,13 @@ def test_plan_measures_each_item(client):
 
 
 def test_unknown_item_no_from_llm_becomes_null():
-    analysis = mock_review(demo_data.review_request())
-    analysis.observed_damage[0].damage_item_no = 7  # 요청에 없는 번호
-    cleaned = keep_known_item_nos(analysis, [1])
-    assert [f.damage_item_no for f in cleaned.observed_damage] == [None, 1]
+    summary = ReviewSummaryAnalysis(
+        consistency=Consistency(status=ConsistencyStatus.UNCLEAR, explanation="근거 부족"),
+        farmer_message="안내",
+        review_items=[
+            ReviewItem(item="a", reason="r", damage_item_no=7),  # 요청에 없는 번호
+            ReviewItem(item="b", reason="r", damage_item_no=1),
+        ],
+    )
+    cleaned = keep_known_item_nos(summary, [1])
+    assert [i.damage_item_no for i in cleaned.review_items] == [None, 1]

@@ -8,7 +8,11 @@
 
 1. **체크리스트 `item_id` 체계**: 공통 `C-01`~`C-04`(피해물량 측정은 피해 항목마다 `C-03-01`, `C-03-02` …), 사례별 `S-01` 부터. 현장조사 입력 화면 값과 매핑한다.
 2. **서비스 간 호출 인증**: 내부망만 허용할지, 공유 토큰을 쓸지.
-3. **`/ai/photo-check` 계약 (v0.7, AI 쪽 구현 완료)**: Backend A와 정한다. (a) 요청을 `report` 없이 재해 사건 정보만 받는 형태로 할지, (b) `message` 를 화면에 그대로 쓸지 `issues` 로 Backend 고정 문구를 고를지, (c) 사진 확인 결과를 신고 검토(`/ai/review`) 때 재사용할지(지금은 같은 사진을 두 번 분석한다). 재사용하면 Backend가 사진별 확인 결과를 저장해 review 요청에 함께 보내고, review는 그 사진의 품질을 다시 판단하지 않는다.
+3. **사진 확인을 신고 초안 만들기로 합치기 (계약 v0.9, AI 쪽 구현 완료)**: 사진 등록 때 AI를 부르지 않고, `/ai/review` 가 사진별 적합/부적합과 분석을 함께 돌려준다. `/ai/photo-check` 는 없앤다. Backend A·웹과 정할 것:
+   - (a) Backend가 사진별 분석 결과(`photos[]`)를 저장해 다음 review 호출에 `photo_analysis` 로 넘기는 방식. 다시 찍은 사진은 기존 사진을 대체한다.
+   - (b) `required_subjects` 를 누가 보낼지. 재해 유형별 촬영 대상은 지금 웹 `disaster-forms.ts` 의 `photoDefaults` 에만 있다. Backend가 같은 값을 갖고 보낼지, AI가 재해 유형별 표를 따로 둘지.
+   - (c) 다시 찍기 안내는 `photos[].message`(AI 문장)를 쓸지, `issues` 로 웹 고정 문구를 고를지.
+   - (d) 새 `next_action` 값 `RETAKE_PHOTOS` 처리와 화면(사진별 다시 촬영 안내). Figma 갱신 포함.
 
 ## 팀 내부
 

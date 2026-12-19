@@ -48,7 +48,8 @@
         "reason": "사진 관찰 결과",
         "evidence_ids": [
           "EV-0001",
-          "EV-0002"
+          "EV-0002",
+          "EV-0003"
         ],
         "damage_item_no": 1
       },

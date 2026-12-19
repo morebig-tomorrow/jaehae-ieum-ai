@@ -1,0 +1,142 @@
+{
+  "success": true,
+  "report_id": "JEJU-2026-0001",
+  "result": {
+    "photos": [
+      {
+        "subject_match": "MATCH",
+        "crop_identifiable": "GOOD",
+        "focus": "GOOD",
+        "brightness": "GOOD",
+        "coverage": "GOOD",
+        "findings": [
+          {
+            "phenomenon": "과피 상처",
+            "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+            "certainty": "OBSERVED"
+          }
+        ],
+        "message": null,
+        "evidence_id": "EV-0001",
+        "subject": "CLOSE_UP",
+        "status": "SUITABLE",
+        "issues": [],
+        "reused": true
+      },
+      {
+        "subject_match": "MATCH",
+        "crop_identifiable": "GOOD",
+        "focus": "GOOD",
+        "brightness": "GOOD",
+        "coverage": "GOOD",
+        "findings": [
+          {
+            "phenomenon": "과피 상처",
+            "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+            "certainty": "OBSERVED"
+          }
+        ],
+        "message": null,
+        "evidence_id": "EV-0002",
+        "subject": "CLOSE_UP",
+        "status": "SUITABLE",
+        "issues": [],
+        "reused": true
+      },
+      {
+        "subject_match": "MATCH",
+        "crop_identifiable": "GOOD",
+        "focus": "POOR",
+        "brightness": "GOOD",
+        "coverage": "GOOD",
+        "findings": [],
+        "message": "휴대폰을 두 손으로 잡고 초점을 맞춘 뒤 다시 찍어 주세요.",
+        "evidence_id": "EV-0003",
+        "subject": "WHOLE_TREE",
+        "status": "RETAKE",
+        "issues": [
+          "FOCUS"
+        ],
+        "reused": false
+      },
+      {
+        "subject_match": "MATCH",
+        "crop_identifiable": "GOOD",
+        "focus": "GOOD",
+        "brightness": "GOOD",
+        "coverage": "GOOD",
+        "findings": [],
+        "message": null,
+        "evidence_id": "EV-0004",
+        "subject": "FIELD_OVERVIEW",
+        "status": "SUITABLE",
+        "issues": [],
+        "reused": false
+      }
+    ],
+    "observed_damage": [
+      {
+        "phenomenon": "과피 상처",
+        "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+        "certainty": "OBSERVED",
+        "source": "AI_PHOTO",
+        "evidence_ids": [
+          "EV-0001"
+        ],
+        "damage_item_no": 1
+      },
+      {
+        "phenomenon": "과피 상처",
+        "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+        "certainty": "OBSERVED",
+        "source": "AI_PHOTO",
+        "evidence_ids": [
+          "EV-0002"
+        ],
+        "damage_item_no": 1
+      }
+    ],
+    "consistency": {
+      "status": "CONSISTENT",
+      "explanation": "신고 설명과 사진에서 보이는 현상이 일치합니다.",
+      "evidence_ids": [
+        "EV-0001",
+        "EV-0002",
+        "EV-0004"
+      ]
+    },
+    "satisfied_evidence": [
+      {
+        "type": "CLOSE_UP",
+        "label": "피해 부위 근접 사진",
+        "evidence_ids": [
+          "EV-0001",
+          "EV-0002"
+        ],
+        "damage_item_no": 1
+      },
+      {
+        "type": "FIELD_OVERVIEW",
+        "label": "농지 전경 사진",
+        "evidence_ids": [
+          "EV-0004"
+        ],
+        "damage_item_no": 1
+      }
+    ],
+    "missing_evidence": [],
+    "guidance": [],
+    "farmer_message": "과피 상처가 사진에서 보입니다. 신고를 제출해 주세요.",
+    "review_items": [
+      {
+        "item": "① 노지감귤 실제 피해물량 측정",
+        "reason": "신고인 추정 피해물량(1,000㎡)은 사진으로 확인할 수 없습니다.",
+        "evidence_ids": [],
+        "damage_item_no": 1
+      }
+    ]
+  },
+  "next_action": "RETAKE_PHOTOS",
+  "errors": [],
+  "mode": "live"
+}

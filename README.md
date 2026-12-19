@@ -10,8 +10,7 @@
 
 | 경로 | Agent | 입력 → 출력 | 우선순위 |
 |---|---|---|---|
-| `POST /ai/photo-check` | Photo Check | 사진 한 장·촬영 대상 → 촬영 대상 일치, 초점·밝기·범위, 다시 찍기 안내 | P0 |
-| `POST /ai/review` | Report Review | 신고서·사진 → 관찰 현상, 증거 품질, 부족한 증거, 촬영 가이드 | P0 |
+| `POST /ai/review` | Report Review | 신고서·사진(이미 분석한 사진은 이전 결과) → 사진별 적합/다시 찍기, 관찰 현상, 부족한 증거, 촬영 가이드 | P0 |
 | `POST /ai/plan` | Inspection / Planning | 신고·검토 결과 → 체크리스트, 복잡도, 예상 시간, 우선 사유 | P0 |
 | `POST /ai/document` | Document | 현장조사 결과 → 조사대장 의견 초안, 미확인 항목, 근거 ID | P0 |
 
@@ -25,7 +24,7 @@
 app/
 ├── api/        # FastAPI 라우터
 ├── schemas/    # 요청·응답 Pydantic 모델 (Backend와의 계약)
-├── agents/     # photo_check, review, plan, document + 공통 실행기
+├── agents/     # photo_analysis, review, plan, document + 공통 실행기
 ├── llm/        # LLM 클라이언트, 사진 처리, 호출 로그
 └── prompts/    # Agent별 시스템 프롬프트와 버전
 scripts/        # 보조 스크립트

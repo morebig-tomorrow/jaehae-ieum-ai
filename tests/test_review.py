@@ -16,6 +16,10 @@ def test_initial_photos_request_more_evidence(client):
     missing = {m["type"] for m in body["result"]["missing_evidence"]}
     assert missing == {"WHOLE_TREE", "FIELD_OVERVIEW"}
     assert "recheck_recommended" not in body["result"]
+    assert "evidence_quality" not in body["result"]
+    photos = body["result"]["photos"]
+    assert [p["evidence_id"] for p in photos] == ["EV-0001", "EV-0002"]
+    assert all(p["status"] == "SUITABLE" and not p["reused"] for p in photos)
     assert "missing_fields" not in body["result"]
 
 
@@ -32,7 +36,7 @@ def test_evidence_ids_come_from_request(client):
 
     used = {i for f in result["observed_damage"] for i in f["evidence_ids"]}
     used |= {i for s in result["satisfied_evidence"] for i in s["evidence_ids"]}
-    used |= {q["evidence_id"] for q in result["evidence_quality"]}
+    used |= {p["evidence_id"] for p in result["photos"]}
     assert used and used <= allowed
 
 
@@ -82,31 +86,79 @@ def test_guidance_target_matches_missing_evidence_type(client):
     assert missing and targets == missing
 
 
+def test_retake_reuses_stored_photos_and_excludes_retake_photo(client):
+    body = _post(client, demo_data.review_retake_request()).json()
+    result = body["result"]
+
+    assert body["next_action"] == "RETAKE_PHOTOS"
+    photos = {p["evidence_id"]: p for p in result["photos"]}
+    assert [p["reused"] for p in result["photos"]] == [True, True, False, False]
+    blurry = photos["EV-0003"]
+    assert blurry["status"] == "RETAKE" and blurry["issues"] == ["FOCUS"]
+    assert blurry["message"] and blurry["findings"] == []
+    assert photos["EV-0004"]["status"] == "SUITABLE" and photos["EV-0004"]["message"] is None
+
+    # 다시 찍을 사진은 근거로 쓰지 않고, 부족한 증거에도 넣지 않는다
+    used = {i for f in result["observed_damage"] for i in f["evidence_ids"]}
+    used |= {i for s in result["satisfied_evidence"] for i in s["evidence_ids"]}
+    used |= set(result["consistency"]["evidence_ids"])
+    assert "EV-0003" not in used
+    assert {s["type"] for s in result["satisfied_evidence"]} == {"CLOSE_UP", "FIELD_OVERVIEW"}
+    assert result["missing_evidence"] == [] and result["guidance"] == []
+
+
+def test_required_subjects_decide_missing_evidence(client):
+    req = demo_data.review_request()
+    req.required_subjects = ["DAMAGE_ZONE", "FIELD_OVERVIEW", "CLOSE_UP"]
+    result = _post(client, req).json()["result"]
+    assert [m["type"] for m in result["missing_evidence"]] == ["DAMAGE_ZONE", "FIELD_OVERVIEW"]
+    assert [g["target"] for g in result["guidance"]] == ["DAMAGE_ZONE", "FIELD_OVERVIEW"]
+
+
+def test_unsupported_required_subject_is_invalid_request(client):
+    body = demo_data.review_request().model_dump(mode="json")
+    body["required_subjects"] = ["OTHER"]
+    assert client.post("/ai/review", json=body).status_code == 422
+
+
+def test_new_photo_without_image_is_invalid_request(client):
+    body = demo_data.review_request().model_dump(mode="json")
+    body["observation"]["evidences"][0]["image_url"] = None
+    res = client.post("/ai/review", json=body)
+    assert res.status_code == 422
+    assert res.json()["errors"][0]["code"] == "INVALID_REQUEST"
+
+
+def test_photo_check_endpoint_is_removed(client):
+    assert client.post("/ai/photo-check", json={}).status_code == 404
+
+
 @pytest.mark.parametrize(
-    ("crop", "focus", "brightness", "coverage", "expected"),
+    ("subject", "changes", "issues"),
     [
-        ("GOOD", "GOOD", "GOOD", "POOR", "GOOD"),  # 근접 사진은 범위가 좁아도 괜찮다
-        ("GOOD", "POOR", "GOOD", "GOOD", "POOR"),
-        ("UNKNOWN", "GOOD", "POOR", "GOOD", "POOR"),
-        ("GOOD", "UNKNOWN", "GOOD", "GOOD", "UNKNOWN"),
+        ("CLOSE_UP", {}, []),
+        ("CLOSE_UP", {"focus": "POOR"}, ["FOCUS"]),
+        ("CLOSE_UP", {"brightness": "UNKNOWN"}, ["BRIGHTNESS"]),
+        ("CLOSE_UP", {"subject_match": "UNKNOWN"}, ["SUBJECT_MISMATCH"]),
+        ("CLOSE_UP", {"coverage": "UNKNOWN"}, []),
+        ("CLOSE_UP", {"coverage": "POOR", "focus": "POOR"}, ["FOCUS", "COVERAGE"]),
+        ("UNKNOWN", {"subject_match": "UNKNOWN"}, []),  # 대상을 고르지 않은 사진은 대상 판정 안 함
     ],
 )
-def test_overall_quality_is_computed_in_code(crop, focus, brightness, coverage, expected):
-    from app.agents.review import overall_quality
-    from app.schemas.review import EvidenceQualityAnalysis
+def test_issues_rules(subject, changes, issues):
+    from app.agents.photo_analysis import issues_of
+    from app.schemas.common import PhotoAnalysisDraft
 
-    q = EvidenceQualityAnalysis(
-        evidence_id="EV-0001",
-        crop_identifiable=crop,
-        focus=focus,
-        brightness=brightness,
-        coverage=coverage,
+    draft = PhotoAnalysisDraft(
+        **{
+            "subject_match": "MATCH",
+            "crop_identifiable": "GOOD",
+            "focus": "GOOD",
+            "brightness": "GOOD",
+            "coverage": "GOOD",
+            "findings": [],
+            "message": None,
+            **changes,
+        }
     )
-    assert overall_quality(q) == expected
-
-
-def test_llm_output_has_no_overall():
-    from app.schemas.review import ReviewAnalysis
-
-    quality_schema = ReviewAnalysis.model_json_schema()["$defs"]["EvidenceQualityAnalysis"]
-    assert "overall" not in quality_schema["properties"]
+    assert issues_of(draft, subject) == issues
