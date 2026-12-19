@@ -10,7 +10,7 @@
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -67,6 +67,21 @@ PHOTO_SUBJECT_LABELS: dict[PhotoSubject, str] = {
 }
 
 
+# 촬영 가이드에서 고르는 촬영 대상. 필요한 증거(required_subjects)와 부족한 증거 유형에 쓴다.
+GuidedSubject = Literal[
+    PhotoSubject.CLOSE_UP,
+    PhotoSubject.WHOLE_TREE,
+    PhotoSubject.FIELD_OVERVIEW,
+    PhotoSubject.DAMAGE_ZONE,
+]
+GUIDED_SUBJECTS: tuple[PhotoSubject, ...] = (
+    PhotoSubject.CLOSE_UP,
+    PhotoSubject.WHOLE_TREE,
+    PhotoSubject.FIELD_OVERVIEW,
+    PhotoSubject.DAMAGE_ZONE,
+)
+
+
 class EvidenceSource(StrEnum):
     FARMER = "FARMER"
     INSPECTOR = "INSPECTOR"
@@ -94,6 +109,24 @@ class FindingSource(StrEnum):
     INSPECTOR = "INSPECTOR"  # 현장조사자가 확인
 
 
+class SubjectMatch(StrEnum):
+    MATCH = "MATCH"
+    MISMATCH = "MISMATCH"
+    UNKNOWN = "UNKNOWN"
+
+
+class PhotoStatus(StrEnum):
+    SUITABLE = "SUITABLE"  # 분석에 씀
+    RETAKE = "RETAKE"  # 다시 찍기
+
+
+class PhotoIssue(StrEnum):
+    FOCUS = "FOCUS"
+    BRIGHTNESS = "BRIGHTNESS"
+    SUBJECT_MISMATCH = "SUBJECT_MISMATCH"
+    COVERAGE = "COVERAGE"
+
+
 class OpinionBasis(StrEnum):
     FIELD_CONFIRMED = "FIELD_CONFIRMED"  # 현장 확인
     PHOTO_OBSERVED = "PHOTO_OBSERVED"  # 사진 관찰
@@ -103,6 +136,7 @@ class OpinionBasis(StrEnum):
 class NextAction(StrEnum):
     """Backend가 다음에 할 일. 항상 값이 있다 (null 아님)."""
 
+    RETAKE_PHOTOS = "RETAKE_PHOTOS"
     REQUEST_MORE_EVIDENCE = "REQUEST_MORE_EVIDENCE"
     READY_TO_SUBMIT = "READY_TO_SUBMIT"
     READY_FOR_ALLOCATION = "READY_FOR_ALLOCATION"
@@ -157,12 +191,48 @@ class DamageItemInput(BaseModel):
     )
 
 
+class PhotoFinding(BaseModel):
+    """사진 한 장에서 보이는 피해 현상."""
+
+    phenomenon: str = Field(description="현상 이름, 예: 과피 상처")
+    description: str = Field(description="보이는 모습과 부위, 한 문장")
+    certainty: Certainty
+
+
+class PhotoAnalysisDraft(BaseModel):
+    """LLM이 사진 한 장마다 채우는 부분. status·issues 는 코드가 정한다."""
+
+    subject_match: SubjectMatch = Field(description="사진이 신고인이 고른 촬영 대상을 담았는지")
+    crop_identifiable: Quality = Field(description="작물·시설을 알아볼 수 있는지")
+    focus: Quality
+    brightness: Quality
+    coverage: Quality = Field(description="촬영 대상의 범위가 화면에 담겼는지")
+    findings: list[PhotoFinding] = Field(
+        description="사진에서 보이는 피해 현상. 쓸 수 없는 사진이면 빈 목록"
+    )
+    message: str | None = Field(
+        description="다시 찍어야 할 때만 어떻게 찍을지 한 문장('~요'체). 괜찮으면 null"
+    )
+
+
+class PhotoAnalysis(PhotoAnalysisDraft):
+    """사진 한 장의 분석 결과. Backend가 저장했다가 다음 review 요청의 photo_analysis 로 넘긴다."""
+
+    evidence_id: str
+    subject: PhotoSubject = Field(description="분석할 때 기준으로 삼은 촬영 대상")
+    status: PhotoStatus
+    issues: list[PhotoIssue] = Field(description="다시 찍어야 하는 이유. SUITABLE 이면 빈 목록")
+    reused: bool = Field(False, description="요청의 photo_analysis 를 그대로 썼으면 true")
+
+
 class EvidenceInput(BaseModel):
     """사진 1장."""
 
     evidence_id: str
-    image_url: str = Field(
-        description="MVP는 JPEG/PNG data URL (data:image/jpeg;base64,...). 서명 URL(http(s))도 허용"
+    image_url: str | None = Field(
+        None,
+        description="MVP는 JPEG/PNG data URL (data:image/jpeg;base64,...). "
+        "서명 URL(http(s))도 허용. review에서 photo_analysis 가 없는 사진은 필수",
     )
     captured_at: datetime | None = Field(None, description="촬영 시각 (EXIF). 제출 시각과 별개")
     subject: PhotoSubject = Field(PhotoSubject.UNKNOWN, description="촬영 대상")
@@ -171,6 +241,16 @@ class EvidenceInput(BaseModel):
     damage_item_no: DamageItemNo | None = Field(
         None, description="이 사진이 속한 피해 항목 번호. 모르면 null"
     )
+    photo_analysis: PhotoAnalysis | None = Field(
+        None, description="이전 review에서 받은 이 사진의 분석 결과. 있으면 다시 분석하지 않는다"
+    )
+
+    def reusable_analysis(self) -> PhotoAnalysis | None:
+        """다시 쓸 수 있는 이전 결과. 촬영 대상을 바꿨으면 다시 분석해야 하므로 None."""
+        a = self.photo_analysis
+        if a is None or a.subject != self.subject or a.evidence_id != self.evidence_id:
+            return None
+        return a
 
 
 class ObservationInput(BaseModel):

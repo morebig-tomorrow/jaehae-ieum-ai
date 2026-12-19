@@ -1,39 +1,49 @@
-"""Report Review (POST /ai/review) 요청·응답 모델. 계약: docs/api-contract.md"""
+"""Report Review (POST /ai/review) 요청·응답 모델. 계약: docs/api-contract.md
+
+사진 분석(사진 단위)과 신고 단위 검토를 한 번의 호출로 돌려준다.
+"""
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.common import (
     Finding,
+    GuidedSubject,
     ObservationInput,
-    Quality,
+    PhotoAnalysis,
+    PhotoSubject,
     ReportInput,
     ReviewItem,
 )
 
+DEFAULT_REQUIRED_SUBJECTS: list[PhotoSubject] = [
+    PhotoSubject.CLOSE_UP,
+    PhotoSubject.WHOLE_TREE,
+    PhotoSubject.FIELD_OVERVIEW,
+]
+
 
 class ReviewRequest(BaseModel):
     report: ReportInput
-    observation: ObservationInput = Field(description="최초 신고 관찰 (첨부 사진 포함)")
-
-
-class EvidenceQualityAnalysis(BaseModel):
-    """LLM이 사진마다 채우는 품질 값. overall 은 코드가 계산한다."""
-
-    evidence_id: str
-    crop_identifiable: Quality = Field(description="작물 식별 가능 여부")
-    focus: Quality
-    brightness: Quality
-    coverage: Quality = Field(description="피해 범위가 담겼는지")
-    note: str | None = Field(None, description="문제가 있을 때만 한 문장. 없으면 null")
-
-
-class EvidenceQualityItem(EvidenceQualityAnalysis):
-    overall: Quality = Field(
-        description="작물 식별·초점·밝기 중 POOR 가 있으면 POOR, 모두 GOOD 이면 GOOD, 그 밖은 "
-        "UNKNOWN. 범위(coverage)는 촬영 대상에 따라 달라 넣지 않는다"
+    observation: ObservationInput = Field(description="최초 신고 관찰 (지금 붙은 사진 전부)")
+    required_subjects: list[GuidedSubject] | None = Field(
+        None,
+        description="피해 항목마다 필요한 촬영 대상. 생략하면 CLOSE_UP, WHOLE_TREE, FIELD_OVERVIEW",
     )
+
+    @model_validator(mode="after")
+    def _image_needed_for_new_photos(self) -> "ReviewRequest":
+        for i, e in enumerate(self.observation.evidences):
+            if e.reusable_analysis() is None and not e.image_url:
+                raise ValueError(
+                    f"observation.evidences[{i}]: photo_analysis 가 없거나 촬영 대상이 바뀐 "
+                    "사진은 image_url 이 필요합니다"
+                )
+        return self
+
+    def subjects_required(self) -> list[PhotoSubject]:
+        return list(dict.fromkeys(self.required_subjects or DEFAULT_REQUIRED_SUBJECTS))
 
 
 class ConsistencyStatus(StrEnum):
@@ -45,52 +55,46 @@ class ConsistencyStatus(StrEnum):
 
 class Consistency(BaseModel):
     status: ConsistencyStatus
-    explanation: str
+    explanation: str = Field(description="한 문장")
     evidence_ids: list[str] = Field(default_factory=list)
 
 
-class EvidenceType(StrEnum):
-    CLOSE_UP = "CLOSE_UP"  # 피해 부위 근접
-    WHOLE_TREE = "WHOLE_TREE"  # 나무 전체
-    FIELD_OVERVIEW = "FIELD_OVERVIEW"  # 농지 전경
-    MULTIPLE_ZONES = "MULTIPLE_ZONES"  # 여러 구역
-    OTHER = "OTHER"
-
-
 class SatisfiedEvidence(BaseModel):
-    type: EvidenceType
+    type: GuidedSubject
     label: str
     evidence_ids: list[str] = Field(default_factory=list)
     damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class MissingEvidence(BaseModel):
-    type: EvidenceType
+    type: GuidedSubject
     label: str
     reason: str
     damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class Guidance(BaseModel):
-    target: EvidenceType = Field(description="찍을 사진 종류. missing_evidence.type 과 같은 값")
+    target: GuidedSubject = Field(description="찍을 사진 종류. missing_evidence.type 과 같은 값")
     instruction: str = Field(description="촬영 방법")
     damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
-class ReviewAnalysis(BaseModel):
-    """LLM(또는 Mock)이 채우는 부분."""
+class ReviewSummaryAnalysis(BaseModel):
+    """신고 단위 검토에서 LLM이 채우는 부분. 사진 없이 글만 보고 쓴다."""
 
+    consistency: Consistency
+    farmer_message: str = Field(description="신고인 화면에 보여줄 안내 문장, 2문장 이내")
+    review_items: list[ReviewItem] = Field(description="현장에서 확인할 사항, 최대 3개")
+
+
+class ReviewResult(BaseModel):
+    """/ai/review 의 result. 필수 입력 누락은 Backend가 검증하므로 담지 않는다."""
+
+    photos: list[PhotoAnalysis] = Field(description="요청 사진마다 하나씩, 요청 순서대로")
     observed_damage: list[Finding]
-    evidence_quality: list[EvidenceQualityAnalysis]
     consistency: Consistency
     satisfied_evidence: list[SatisfiedEvidence]
     missing_evidence: list[MissingEvidence]
     guidance: list[Guidance]
-    farmer_message: str = Field(description="신고인 화면에 보여줄 안내 문장")
+    farmer_message: str
     review_items: list[ReviewItem]
-
-
-class ReviewResult(ReviewAnalysis):
-    """/ai/review 의 result. 필수 입력 누락은 Backend가 검증하므로 담지 않는다."""
-
-    evidence_quality: list[EvidenceQualityItem]

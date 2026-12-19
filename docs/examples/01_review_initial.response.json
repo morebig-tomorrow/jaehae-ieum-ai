@@ -2,53 +2,103 @@
   "success": true,
   "report_id": "JEJU-2026-0001",
   "result": {
+    "photos": [
+      {
+        "subject_match": "MATCH",
+        "crop_identifiable": "GOOD",
+        "focus": "GOOD",
+        "brightness": "GOOD",
+        "coverage": "GOOD",
+        "findings": [
+          {
+            "phenomenon": "과피 상처",
+            "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+            "certainty": "OBSERVED"
+          },
+          {
+            "phenomenon": "과실 파손",
+            "description": "일부 과실이 갈라지거나 깨진 모습이 보입니다.",
+            "certainty": "OBSERVED"
+          }
+        ],
+        "message": null,
+        "evidence_id": "EV-0001",
+        "subject": "CLOSE_UP",
+        "status": "SUITABLE",
+        "issues": [],
+        "reused": false
+      },
+      {
+        "subject_match": "MATCH",
+        "crop_identifiable": "GOOD",
+        "focus": "GOOD",
+        "brightness": "GOOD",
+        "coverage": "GOOD",
+        "findings": [
+          {
+            "phenomenon": "과피 상처",
+            "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+            "certainty": "OBSERVED"
+          },
+          {
+            "phenomenon": "과실 파손",
+            "description": "일부 과실이 갈라지거나 깨진 모습이 보입니다.",
+            "certainty": "OBSERVED"
+          }
+        ],
+        "message": null,
+        "evidence_id": "EV-0002",
+        "subject": "CLOSE_UP",
+        "status": "SUITABLE",
+        "issues": [],
+        "reused": false
+      }
+    ],
     "observed_damage": [
       {
         "phenomenon": "과피 상처",
-        "description": "과실 표면에 우박 충격으로 보이는 상처가 관찰됩니다.",
+        "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
         "certainty": "OBSERVED",
         "source": "AI_PHOTO",
         "evidence_ids": [
-          "EV-0001",
+          "EV-0001"
+        ],
+        "damage_item_no": 1
+      },
+      {
+        "phenomenon": "과실 파손",
+        "description": "일부 과실이 갈라지거나 깨진 모습이 보입니다.",
+        "certainty": "OBSERVED",
+        "source": "AI_PHOTO",
+        "evidence_ids": [
+          "EV-0001"
+        ],
+        "damage_item_no": 1
+      },
+      {
+        "phenomenon": "과피 상처",
+        "description": "과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+        "certainty": "OBSERVED",
+        "source": "AI_PHOTO",
+        "evidence_ids": [
           "EV-0002"
         ],
         "damage_item_no": 1
       },
       {
         "phenomenon": "과실 파손",
-        "description": "일부 과실이 갈라지거나 깨진 모습이 관찰됩니다.",
+        "description": "일부 과실이 갈라지거나 깨진 모습이 보입니다.",
         "certainty": "OBSERVED",
         "source": "AI_PHOTO",
         "evidence_ids": [
-          "EV-0001",
           "EV-0002"
         ],
         "damage_item_no": 1
       }
     ],
-    "evidence_quality": [
-      {
-        "evidence_id": "EV-0001",
-        "crop_identifiable": "GOOD",
-        "focus": "GOOD",
-        "brightness": "GOOD",
-        "coverage": "POOR",
-        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다.",
-        "overall": "GOOD"
-      },
-      {
-        "evidence_id": "EV-0002",
-        "crop_identifiable": "GOOD",
-        "focus": "GOOD",
-        "brightness": "GOOD",
-        "coverage": "POOR",
-        "note": "근접 사진이라 전체 피해 범위는 담기지 않았습니다.",
-        "overall": "GOOD"
-      }
-    ],
     "consistency": {
       "status": "CONSISTENT",
-      "explanation": "신고 설명과 사진에서 관찰되는 현상이 일치합니다.",
+      "explanation": "신고 설명과 사진에서 보이는 현상이 일치합니다.",
       "evidence_ids": [
         "EV-0001",
         "EV-0002"
@@ -69,29 +119,29 @@
       {
         "type": "WHOLE_TREE",
         "label": "나무 전체 사진",
-        "reason": "근접 사진만으로는 나무 한 그루에서 피해가 어느 정도 퍼졌는지 확인하기 어렵습니다.",
+        "reason": "나무나 시설 한 곳에서 피해가 어느 정도 퍼졌는지 확인할 사진이 없습니다.",
         "damage_item_no": 1
       },
       {
         "type": "FIELD_OVERVIEW",
         "label": "농지 전경 사진",
-        "reason": "농지 전체에서 피해 범위를 확인하기 어렵습니다.",
+        "reason": "농지 전체에서 피해 범위를 확인할 사진이 없습니다.",
         "damage_item_no": 1
       }
     ],
     "guidance": [
       {
         "target": "WHOLE_TREE",
-        "instruction": "피해 나무 1~2그루를 2~3m 떨어져 나무 전체가 한 화면에 들어오도록 촬영해주세요.",
+        "instruction": "한 걸음 물러나 나무나 시설의 전체 모습이 한 화면에 들어오게 촬영해 주세요.",
         "damage_item_no": 1
       },
       {
         "target": "FIELD_OVERVIEW",
-        "instruction": "농지 입구나 가장자리에서 피해 구역이 보이도록 농지 전경을 가로로 촬영해주세요.",
+        "instruction": "안전한 위치에서 밭의 경계와 전체 모습이 보이게 넓게 촬영해 주세요.",
         "damage_item_no": 1
       }
     ],
-    "farmer_message": "과피 상처가 사진에서 관찰됩니다. 현재 사진만으로 전체 피해 범위를 확인하기 어렵습니다. 안전한 경우 나무 전체와 농지 전경을 추가 촬영해주세요. 촬영이 어려우면 사유를 적고 그대로 제출할 수 있습니다.",
+    "farmer_message": "과피 상처가 사진에서 보입니다. 안전한 경우 나무 전체와 농지 전경을 추가로 촬영해 주세요.",
     "review_items": [
       {
         "item": "① 노지감귤 실제 피해물량 측정",

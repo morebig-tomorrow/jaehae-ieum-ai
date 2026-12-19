@@ -34,7 +34,8 @@
         "subject": "CLOSE_UP",
         "source": "FARMER",
         "note": null,
-        "damage_item_no": 1
+        "damage_item_no": 1,
+        "photo_analysis": null
       },
       {
         "evidence_id": "EV-0002",
@@ -43,7 +44,8 @@
         "subject": "CLOSE_UP",
         "source": "FARMER",
         "note": null,
-        "damage_item_no": 1
+        "damage_item_no": 1,
+        "photo_analysis": null
       },
       {
         "evidence_id": "EV-0003",
@@ -52,7 +54,8 @@
         "subject": "WHOLE_TREE",
         "source": "FARMER",
         "note": null,
-        "damage_item_no": 1
+        "damage_item_no": 1,
+        "photo_analysis": null
       },
       {
         "evidence_id": "EV-0004",
@@ -61,8 +64,10 @@
         "subject": "FIELD_OVERVIEW",
         "source": "FARMER",
         "note": null,
-        "damage_item_no": 1
+        "damage_item_no": 1,
+        "photo_analysis": null
       }
     ]
-  }
+  },
+  "required_subjects": null
 }

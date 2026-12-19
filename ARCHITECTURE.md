@@ -29,7 +29,7 @@ flowchart LR
     Farmer --> A
     Admin --> B1
     Inspector --> B2
-    A -- "photo-check · review" --> Client
+    A -- "review" --> Client
     B1 -- "plan" --> Client
     B2 -- "document" --> Client
     Client -- "HTTP" --> API
@@ -59,15 +59,16 @@ flowchart LR
 
 ## 3. Agent 구성
 
-4개 Agent는 논리 역할이다. 공통 LLM 클라이언트와 공통 응답 형식을 쓰는 함수 4개로 구현한다. 결정적으로 할 수 있는 일은 코드가 하고, 판단이 필요한 일만 LLM이 맡는다.
+3개 Agent는 논리 역할이다. 공통 LLM 클라이언트와 공통 응답 형식을 쓰는 함수로 구현한다. 결정적으로 할 수 있는 일은 코드가 하고, 판단이 필요한 일만 LLM이 맡는다.
 
 | Agent | 엔드포인트 | 실행 시점 | 우선순위 | 코드가 하는 일 | LLM이 하는 일 |
 |---|---|---|---|---|---|
-| Photo Check | `/ai/photo-check` | 촬영 가이드 화면에서 사진 한 장 촬영 | P0 | `status`·`issues`·`next_action` 결정 | 촬영 대상 일치, 초점·밝기·범위, 안내 한 문장 |
-| Report Review | `/ai/review` | 신고서 AI 검토, 재검토 | P0 | `next_action` 결정 | 사진 관찰 현상, 사진 품질, 신고와 사진 일치 여부, 부족한 증거, 촬영 가이드, 신고인 안내문 |
+| Report Review | `/ai/review` | 신고 초안 만들기, 다시 찍은 뒤 재검토 | P0 | 사진별 `status`·`issues`, 이전 결과 재사용, 갖춰진·부족한 증거, 촬영 안내(고정 문구), 피해 현상 모음, `next_action` | 1단계(사진마다, 이미지): 촬영 대상 일치·초점·밝기·범위, 피해 현상, 다시 찍기 안내. 2단계(글만): 신고와 사진 일치 여부, 신고인 안내문, 확인 사항 |
 | Inspection/Planning | `/ai/plan` | 신고 확정, 현장조사 준비 | P0 | 공통 체크리스트, 복잡도→예상 시간 환산, 대기일·긴급 사유 | 신고 요약, 사례별 확인 항목, 조사 복잡도 |
 | Document | `/ai/document` | 현장조사 완료 | P0 | 미확인 항목 정리, 근거 ID 필터 | 근거가 연결된 조사대장 의견 문장 |
 
+- Report Review는 두 단계다. 1단계는 이전 결과(`photo_analysis`)가 없는 사진만 사진마다 따로, 동시에(`PHOTO_ANALYSIS_CONCURRENCY`) 분석한다. 다시 찍은 사진만 새로 분석하고, 이미 분석한 사진은 Backend가 넘긴 결과를 해석에만 쓴다. 2단계는 사진 없이 글만 보낸다.
+- 사진 등록 때 촬영 상태만 보던 Photo Check(`/ai/photo-check`)는 Report Review 1단계로 합쳤다 (2026-12-20, 계약 v0.9).
 - 추가 피해 기록, 시점별 증거 비교(Temporal), 보완 요청서, 재관찰(Monitoring)은 행정 절차에 없는 단계라서 두지 않는다 (2026-12-19 결정).
 - Planning과 Document는 프롬프트 조립, 근거 ID 필터 같은 코드를 같이 쓴다.
 
@@ -77,9 +78,9 @@ Backend ARCHITECTURE.md의 주요 흐름에서 AI Service가 불리는 지점이
 
 | 단계 | 화면 동작 | Backend API | AI Service |
 |---|---|---|---|
-| 1 | 신고인 신고 작성, 사진 촬영·업로드 | `POST /reports`, `POST /evidences` (촬영 가이드의 사진 확인은 `checkPhoto`) | `/ai/photo-check` (사진 한 장마다) |
-| 2 | AI 검토 (필수 입력은 Backend가 검증) | `POST /reports/{id}/review` | `/ai/review` |
-| 3 | 증거 보강 후 재검토, 최초 신고 확정 | `POST /reports/{id}/submit` | 재검토 때 `/ai/review` |
+| 1 | 신고인 신고 작성, 사진 촬영·업로드 | `POST /reports`, `POST /evidences` | (없음. 사진 등록만 한다) |
+| 2 | 신고 초안 만들기 (필수 입력은 Backend가 검증) | `POST /reports/{id}/review` | `/ai/review`: 사진별 적합/부적합 + 분석 |
+| 3 | 부적합 사진 다시 찍기·증거 보강 후 재검토, 최초 신고 확정 | `POST /reports/{id}/submit` | 재검토 때 `/ai/review` (새 사진만 분석, 나머지는 `photo_analysis` 재사용) |
 | 4 | 조사 계획, 배치안 생성·승인 | `GET /reports/{id}/inspection-plan`, `POST /allocations`, `POST /allocations/{id}/confirm` | `/ai/plan` (최초 신고 확정 때 호출, 결과가 배치 규칙의 입력) |
 | 5 | 현장조사 체크·측정·사진 | `POST /reports/{id}/inspections` | |
 | 6 | 조사대장 초안 생성, 담당자 검토 | `POST /reports/{id}/documents` | `/ai/document` (조사대장) |
@@ -104,7 +105,7 @@ app/
 ├── config.py       # 환경 변수 설정
 ├── api/routes.py   # /ai/* 라우터
 ├── schemas/        # 요청·응답 모델 (Backend와의 계약)
-├── agents/         # base.py(공통 실행기) + photo_check, review, plan, document
+├── agents/         # base.py(공통 실행기) + photo_analysis(review 1단계), review, plan, document
 ├── llm/            # LLM 클라이언트, 사진 로드·리사이즈, 호출 로그·단가
 ├── prompts/        # Agent별 시스템 프롬프트와 버전
 └── demo_data.py    # 시연 사례 JEJU-2026-0001 (가상)

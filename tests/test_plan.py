@@ -1,12 +1,9 @@
 from app import demo_data
-from tests.analysis_fixtures.review import mock_review
+from tests.analysis_fixtures.install import mock_review_result
 
 
 def _full_request():
-    from app.agents.review import build_result
-
-    review = demo_data.review_request(reinforced=True)
-    return demo_data.plan_request(build_result(review, mock_review(review)))
+    return demo_data.plan_request(mock_review_result(demo_data.review_request(reinforced=True)))
 
 
 def _post(client, req):

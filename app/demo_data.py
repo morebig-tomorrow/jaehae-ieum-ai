@@ -6,6 +6,7 @@
 from datetime import date, datetime, timedelta, timezone
 
 from app.schemas.common import (
+    Certainty,
     DamageItemInput,
     DamageQuantity,
     DisasterType,
@@ -13,8 +14,13 @@ from app.schemas.common import (
     EvidenceSource,
     ObservationInput,
     ObservationType,
+    PhotoAnalysis,
+    PhotoFinding,
+    PhotoStatus,
     PhotoSubject,
+    Quality,
     ReportInput,
+    SubjectMatch,
 )
 from app.schemas.document import (
     ChecklistResult,
@@ -23,7 +29,6 @@ from app.schemas.document import (
     InspectionDocumentRequest,
     InspectionInput,
 )
-from app.schemas.photo_check import PhotoCheckRequest
 from app.schemas.plan import PlanRequest
 from app.schemas.review import ReviewRequest, ReviewResult
 
@@ -115,16 +120,40 @@ def review_request(reinforced: bool = False) -> ReviewRequest:
     return ReviewRequest(report=report(), observation=initial_observation(reinforced))
 
 
-def photo_check_request(subject: PhotoSubject = PhotoSubject.WHOLE_TREE) -> PhotoCheckRequest:
-    """촬영 가이드 화면의 사진 한 장 확인. 신고서를 만들기 전이다."""
-    return PhotoCheckRequest(
-        check_id="PHOTO-CHECK-0001",
-        disaster_type=DisasterType.HAIL,
-        disaster_name="2026-12-06 제주 우박 (가상 시연 사례)",
-        facility_name="노지감귤",
-        subject=subject,
-        image_url=_PLACEHOLDER_JPEG,
+def _stored_close_up(evidence_id: str) -> PhotoAnalysis:
+    """이전 review에서 받아 Backend가 저장해 둔 근접 사진 분석 결과."""
+    return PhotoAnalysis(
+        evidence_id=evidence_id,
+        subject=PhotoSubject.CLOSE_UP,
+        subject_match=SubjectMatch.MATCH,
+        crop_identifiable=Quality.GOOD,
+        focus=Quality.GOOD,
+        brightness=Quality.GOOD,
+        coverage=Quality.GOOD,
+        findings=[
+            PhotoFinding(
+                phenomenon="과피 상처",
+                description="과실 표면에 우박 충격으로 보이는 상처가 보입니다.",
+                certainty=Certainty.OBSERVED,
+            )
+        ],
+        message=None,
+        status=PhotoStatus.SUITABLE,
+        issues=[],
     )
+
+
+def review_retake_request() -> ReviewRequest:
+    """근접 사진 2장은 이미 분석했고(결과만 보냄), 나무 전체·농지 전경을 새로 올린 상태.
+
+    나무 전체 사진은 흔들려서 다시 찍어야 한다(테스트용 고정 분석값은 note 로 알아본다).
+    """
+    req = review_request(reinforced=True)
+    for e in req.observation.evidences[:2]:
+        e.photo_analysis = _stored_close_up(e.evidence_id)
+        e.image_url = None
+    req.observation.evidences[2].note = "흔들린 사진"
+    return req
 
 
 def plan_request(review_result: ReviewResult | None = None) -> PlanRequest:
