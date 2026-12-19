@@ -33,6 +33,7 @@ uv sync                                  # 의존성 설치
 cp .env.example .env                     # 로컬 설정
 uv run uvicorn app.main:app --reload     # 서버 실행 (app/main.py 추가 후)
 uv run pytest                            # 테스트
+uv run python -m scripts.review_live_check [사진...]  # review 실제 호출 확인 (과금)
 uv run ruff check . && uv run ruff format .   # 린트·포맷
 ```
 
