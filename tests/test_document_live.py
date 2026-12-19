@@ -1,0 +1,78 @@
+"""/ai/document live 모드. OpenAI는 호출하지 않고 가짜 클라이언트로 바꾼다."""
+
+import pytest
+
+from app import demo_data
+from app.agents import document
+from app.mocks.document import mock_supplement
+from app.mocks.temporal import mock_temporal
+from app.schemas.temporal import TemporalResult
+from tests.fakes import FakeLLM
+
+
+def _post(client, req):
+    return client.post("/ai/document", json=req.model_dump(mode="json"))
+
+
+def _supplement_request():
+    """Mock temporal 결과를 응답 모델로 감싸 보완 요청서 요청을 만든다."""
+    temporal_req = demo_data.temporal_request()
+    analysis = mock_temporal(temporal_req)
+    temporal_result = TemporalResult(
+        **dict(analysis),
+        current_observation_id=temporal_req.current_observation.observation_id,
+        compared_observation_ids=[o.observation_id for o in temporal_req.previous_observations],
+        area_change={"before_m2": 1000, "after_m2": 1800},
+        evidence_ids=[],
+    )
+    return demo_data.supplement_request(temporal_result)
+
+
+@pytest.fixture
+def fake_llm(monkeypatch):
+    def install(**kwargs):
+        fake = FakeLLM(**kwargs)
+        monkeypatch.setattr(document, "get_llm_client", lambda settings: fake)
+        return fake
+
+    return install
+
+
+def test_supplement_live_sends_text_only(live_client, fake_llm):
+    req = _supplement_request()
+    fake = fake_llm(result=mock_supplement(req))
+
+    body = _post(live_client, req).json()
+
+    assert body["success"] is True and body["mode"] == "live"
+    assert body["next_action"] == "AWAIT_OFFICER_REVIEW"
+    content = fake.calls[0]
+    assert {c["type"] for c in content} == {"input_text"}
+    text = "\n".join(c["text"] for c in content)
+    assert "1,000㎡ → 1,800㎡ (농민 추정값" in text
+    assert "## 최초 관찰: OBS-0001" in text and "## 이번 관찰: OBS-0003" in text
+    assert "[evidence_id: EV-0007]" in text
+    assert "## 시점 비교 결과" in text
+    assert fake.kwargs["agent"] == "document"
+    assert fake.kwargs["prompt_version"] == "document-supplement-v1"
+
+
+def test_supplement_live_filters_unknown_ids_and_adds_disclaimer(live_client, fake_llm):
+    req = _supplement_request()
+    draft = mock_supplement(req)
+    draft.opinion[0].evidence_ids.append("EV-9999")
+    fake_llm(result=draft)
+
+    result = _post(live_client, req).json()["result"]
+
+    assert all("EV-9999" not in o["evidence_ids"] for o in result["opinion"])
+    assert result["evidence_ids"] == ["EV-0007", "EV-0008", "EV-0009"]
+    assert result["disclaimer"].startswith("AI가 작성한 초안입니다.")
+
+
+def test_inspection_live_not_implemented(live_client):
+    body = _post(live_client, demo_data.inspection_request()).json()
+
+    assert body["success"] is False
+    assert body["next_action"] == "MANUAL_INPUT"
+    assert body["errors"][0]["code"] == "NOT_IMPLEMENTED"
