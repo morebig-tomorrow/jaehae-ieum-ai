@@ -56,7 +56,7 @@ def test_supplement_live_sends_text_only(live_client, fake_llm):
     assert "[evidence_id: EV-0007]" in text
     assert "## 시점 비교 결과" in text
     assert fake.kwargs["agent"] == "document"
-    assert fake.kwargs["prompt_version"] == "document-supplement-v4"
+    assert fake.kwargs["prompt_version"] == "document-supplement-v5"
 
 
 def test_supplement_live_filters_unknown_ids_and_adds_disclaimer(live_client, fake_llm):

@@ -43,7 +43,7 @@ def test_live_sends_timeline_in_order_with_photos(live_client, fake_llm):
     assert "항목별 신고인 추정 피해물량 변화 (신고인 추정값, 공식 확인값 아님)" in texts[0]
     assert "  - 1번 ① 노지감귤: 1,000㎡ → 1,800㎡" in texts[0]
     assert fake.kwargs["agent"] == "temporal"
-    assert fake.kwargs["prompt_version"] == "temporal-v4"
+    assert fake.kwargs["prompt_version"] == "temporal-v5"
 
 
 def test_area_increase_forces_supplement_and_filters_ids(live_client, fake_llm):

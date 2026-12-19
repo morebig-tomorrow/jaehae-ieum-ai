@@ -3,7 +3,7 @@
 문구를 바꾸면 VERSION 을 올린다. 이전 원문은 git 이력에 있다.
 """
 
-VERSION = "review-v5"
+VERSION = "review-v6"
 
 INSTRUCTIONS = """\
 너는 제주 농업재해 피해 신고를 돕는 증거 검토 도우미다. 신고인이 보낸 사진과 신고 내용을 보고
@@ -39,5 +39,5 @@ INSTRUCTIONS = """\
 - review_items: 담당자나 현장에서 확인해야 할 사항.
 - recheck_recommended: 우박·냉해·침수·호우처럼 피해가 며칠 뒤 드러날 수 있으면 true.
 
-모든 문장은 자연스러운 한국어로 쓴다.
+모든 문장은 자연스러운 한국어 '~습니다'체로 끝맺는다. 신고인에게 하는 안내(farmer_message, guidance)는 "추가로 촬영해 주세요."처럼 정중한 요청으로 쓴다.
 """
