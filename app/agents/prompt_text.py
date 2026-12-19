@@ -34,11 +34,13 @@ def observation_text(obs: ObservationInput, role: str) -> str:
     lines = [
         f"## {role}: {obs.observation_id} ({OBSERVATION_TYPE_LABELS[obs.observation_type]})",
         f"- 관찰일: {date_text(obs.observed_at)}",
-        f"- 농민 설명: {obs.description or '없음'}",
-        f"- 농민이 고른 증상: {symptoms_text(obs)}",
+        f"- 신고인 설명: {obs.description or '없음'}",
+        f"- 신고인이 고른 증상: {symptoms_text(obs)}",
     ]
     if obs.estimated_damage_area_m2 is not None:
-        lines.append(f"- 농민 추정 피해 면적: {area(obs.estimated_damage_area_m2)} (농민 추정값)")
+        lines.append(
+            f"- 신고인 추정 피해 면적: {area(obs.estimated_damage_area_m2)} (신고인 추정값)"
+        )
     lines.append(f"- 사진 {len(obs.evidences)}장:")
     lines += [f"  - {evidence_caption(e)}" for e in obs.evidences]
     return "\n".join(lines)

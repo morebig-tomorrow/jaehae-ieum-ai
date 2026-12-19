@@ -27,7 +27,7 @@
       },
       {
         "phenomenon": "낙과",
-        "description": "농민이 낙과를 추가로 신고했습니다. 사진으로 범위는 확인되지 않습니다.",
+        "description": "신고인이 낙과를 추가로 신고했습니다. 사진으로 범위는 확인되지 않습니다.",
         "certainty": "SUSPECTED",
         "source": "FARMER_REPORT",
         "evidence_ids": []
@@ -81,7 +81,7 @@
       {
         "item": "낙과",
         "before": "신고 없음",
-        "after": "농민이 추가 신고",
+        "after": "신고인이 추가 신고",
         "change": "FARMER_REPORTED",
         "evidence_ids": []
       },
@@ -124,7 +124,7 @@
       },
       {
         "item": "낙과 현장 확인",
-        "reason": "농민 신고 내용",
+        "reason": "신고인 신고 내용",
         "evidence_ids": []
       }
     ],

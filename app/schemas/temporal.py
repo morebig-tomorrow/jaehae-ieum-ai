@@ -29,7 +29,7 @@ class Comparability(StrEnum):
 class ChangeType(StrEnum):
     NEW = "NEW"  # 새롭게 관찰됨
     PERSISTENT = "PERSISTENT"  # 계속 관찰됨
-    FARMER_REPORTED = "FARMER_REPORTED"  # 농민이 추가 신고 (사진 확인 안 됨)
+    FARMER_REPORTED = "FARMER_REPORTED"  # 신고인이 추가 신고 (사진 확인 안 됨)
     NOT_OBSERVED = "NOT_OBSERVED"
     NOT_COMPARABLE = "NOT_COMPARABLE"
 
@@ -57,7 +57,7 @@ class TemporalAnalysis(BaseModel):
 
 
 class AreaChange(BaseModel):
-    """농민 추정 면적 변화. 공식 확인값이 아니다."""
+    """신고인 추정 면적 변화. 공식 확인값이 아니다."""
 
     before_m2: float | None
     after_m2: float | None

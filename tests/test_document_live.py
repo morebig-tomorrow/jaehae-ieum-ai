@@ -49,12 +49,12 @@ def test_supplement_live_sends_text_only(live_client, fake_llm):
     content = fake.calls[0]
     assert {c["type"] for c in content} == {"input_text"}
     text = "\n".join(c["text"] for c in content)
-    assert "1,000㎡ → 1,800㎡ (농민 추정값" in text
+    assert "1,000㎡ → 1,800㎡ (신고인 추정값" in text
     assert "## 최초 관찰: OBS-0001" in text and "## 이번 관찰: OBS-0003" in text
     assert "[evidence_id: EV-0007]" in text
     assert "## 시점 비교 결과" in text
     assert fake.kwargs["agent"] == "document"
-    assert fake.kwargs["prompt_version"] == "document-supplement-v1"
+    assert fake.kwargs["prompt_version"] == "document-supplement-v2"
 
 
 def test_supplement_live_filters_unknown_ids_and_adds_disclaimer(live_client, fake_llm):
@@ -81,11 +81,11 @@ def test_inspection_live_sends_field_results_as_text(live_client, fake_llm):
     assert {c["type"] for c in content} == {"input_text"}
     text = "\n".join(c["text"] for c in content)
     assert "## 관찰: OBS-0001" in text and "## 관찰: OBS-0003" in text
-    assert "1,800㎡ (농민 추정값)" in text
+    assert "1,800㎡ (신고인 추정값)" in text
     assert "현장 실측 피해 면적: 1,650㎡ (현장 실측값)" in text
     assert "- S-05 낙과 확인: 확인 불가, 메모: 낙과 일부가 수거되어 범위 확인 불가" in text
     assert "## 미확인 항목\n- 낙과 확인: 낙과 일부가 수거되어 범위 확인 불가" in text
-    assert fake.kwargs["prompt_version"] == "document-inspection-v1"
+    assert fake.kwargs["prompt_version"] == "document-inspection-v2"
 
 
 def test_inspection_live_keeps_code_owned_parts(live_client, fake_llm):
@@ -108,7 +108,7 @@ def test_unselected_symptoms_are_not_sent_as_none():
 
     initial = demo_data.initial_observation()
     assert initial.symptoms == []
-    assert "- 농민이 고른 증상: 선택 안 함" in observation_text(initial, "관찰")
-    assert "- 농민이 고른 증상: 변색, 부패 의심, 낙과" in observation_text(
+    assert "- 신고인이 고른 증상: 선택 안 함" in observation_text(initial, "관찰")
+    assert "- 신고인이 고른 증상: 변색, 부패 의심, 낙과" in observation_text(
         demo_data.day5_observation(), "관찰"
     )

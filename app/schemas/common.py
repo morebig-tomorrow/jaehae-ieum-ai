@@ -2,7 +2,7 @@
 
 계약 문서: docs/api-contract.md
 
-- 최초 신고와 농민 추정값은 받은 그대로 두고 AI가 바꾸지 않는다.
+- 최초 신고와 신고인 추정값은 받은 그대로 두고 AI가 바꾸지 않는다.
 - 모르는 값은 UNKNOWN 또는 null 로 둔다.
 - AI가 말하는 관찰·의견은 요청으로 받은 evidence_id 에 연결한다.
 - 이름·주소 같은 개인정보는 받지 않는다. 위치는 권역(region)까지만 받는다.
@@ -82,14 +82,14 @@ class Certainty(StrEnum):
 
 class FindingSource(StrEnum):
     AI_PHOTO = "AI_PHOTO"  # AI가 사진에서 관찰
-    FARMER_REPORT = "FARMER_REPORT"  # 농민 신고에만 있음
+    FARMER_REPORT = "FARMER_REPORT"  # 신고인 신고에만 있음
     INSPECTOR = "INSPECTOR"  # 현장조사자가 확인
 
 
 class OpinionBasis(StrEnum):
     FIELD_CONFIRMED = "FIELD_CONFIRMED"  # 현장 확인
     PHOTO_OBSERVED = "PHOTO_OBSERVED"  # 사진 관찰
-    FARMER_REPORTED = "FARMER_REPORTED"  # 농민 신고
+    FARMER_REPORTED = "FARMER_REPORTED"  # 신고인 신고
 
 
 class NextAction(StrEnum):
@@ -147,9 +147,9 @@ class ObservationInput(BaseModel):
     observation_type: ObservationType
     observed_at: datetime | None = Field(None, description="관찰 날짜")
     submitted_at: datetime | None = Field(None, description="제출 시각")
-    description: str | None = Field(None, description="농민이 쓴 피해 내용")
-    symptoms: list[str] = Field(default_factory=list, description="농민이 고른 증상")
-    estimated_damage_area_m2: float | None = Field(None, description="농민 추정 면적")
+    description: str | None = Field(None, description="신고인이 쓴 피해 내용")
+    symptoms: list[str] = Field(default_factory=list, description="신고인이 고른 증상")
+    estimated_damage_area_m2: float | None = Field(None, description="신고인 추정 면적")
     evidences: list[EvidenceInput] = Field(default_factory=list)
 
 
@@ -165,7 +165,7 @@ class ReportInput(BaseModel):
     crop_type: str | None = Field(None, description="작물, 예: 노지감귤")
     cultivation_area_m2: float | None = Field(None, description="전체 경작 면적")
     initial_damage_area_m2: float | None = Field(
-        None, description="최초 신고 피해 면적. 농민 추정값이며 확정 후 바뀌지 않는다"
+        None, description="최초 신고 피해 면적. 신고인 추정값이며 확정 후 바뀌지 않는다"
     )
 
 

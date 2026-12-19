@@ -42,7 +42,7 @@ def observation_line(obs: ObservationInput) -> str:
     parts = [obs.description or ", ".join(obs.symptoms) or "내용 없음"]
     parts.append(f"사진 {len(obs.evidences)}장")
     if obs.estimated_damage_area_m2 is not None:
-        parts.append(f"농민 추정 {area(obs.estimated_damage_area_m2)}")
+        parts.append(f"신고인 추정 {area(obs.estimated_damage_area_m2)}")
     return f"{when} {OBSERVATION_TYPE_LABELS[obs.observation_type]}: {', '.join(parts)}"
 
 

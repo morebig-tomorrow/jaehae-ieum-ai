@@ -75,7 +75,7 @@ class ReviewAnalysis(BaseModel):
     satisfied_evidence: list[SatisfiedEvidence]
     missing_evidence: list[MissingEvidence]
     guidance: list[Guidance]
-    farmer_message: str = Field(description="농민 화면에 보여줄 안내 문장")
+    farmer_message: str = Field(description="신고인 화면에 보여줄 안내 문장")
     review_items: list[ReviewItem]
     recheck_recommended: bool = Field(description="재관찰 권장 여부")
 

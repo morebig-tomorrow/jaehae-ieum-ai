@@ -31,12 +31,12 @@ from app.schemas.document import (
 
 
 def supplement_report_text(req: SupplementDocumentRequest) -> str:
-    """신고 내용과 농민 추정 면적 변화(temporal 결과의 코드 계산값)."""
+    """신고 내용과 신고인 추정 면적 변화(temporal 결과의 코드 계산값)."""
     change = req.temporal_result.area_change
     lines = report_lines(req.report)
     lines.append(
-        f"- 농민 추정 피해 면적 변화: {area(change.before_m2)} → {area(change.after_m2)}"
-        " (농민 추정값, 공식 확인값 아님)"
+        f"- 신고인 추정 피해 면적 변화: {area(change.before_m2)} → {area(change.after_m2)}"
+        " (신고인 추정값, 공식 확인값 아님)"
     )
     return "\n".join(lines)
 

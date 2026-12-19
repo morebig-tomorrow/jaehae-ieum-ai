@@ -19,7 +19,7 @@ from app.schemas.temporal import AreaChange, TemporalAnalysis, TemporalRequest, 
 
 
 def area_change(req: TemporalRequest) -> AreaChange:
-    """농민 추정 면적 변화. 이전 관찰의 가장 최근 값, 없으면 최초 신고 면적과 비교한다."""
+    """신고인 추정 면적 변화. 이전 관찰의 가장 최근 값, 없으면 최초 신고 면적과 비교한다."""
     before = next(
         (
             o.estimated_damage_area_m2
@@ -36,7 +36,7 @@ def _date(value: datetime | None) -> str:
 
 
 def report_text(req: TemporalRequest) -> str:
-    """신고 정보와 코드가 계산한 농민 추정 면적 변화. 개인정보는 계약에서부터 받지 않는다."""
+    """신고 정보와 코드가 계산한 신고인 추정 면적 변화. 개인정보는 계약에서부터 받지 않는다."""
     r = req.report
     change = area_change(req)
     lines = [
@@ -46,9 +46,9 @@ def report_text(req: TemporalRequest) -> str:
         f"- 신고일: {_date(r.reported_at)}",
         f"- 지역: {r.region or '미상'}",
         f"- 작물: {r.crop_type or '미상'}",
-        f"- 농민 추정 피해 면적 변화: {area(change.before_m2) if change.before_m2 else '미상'}"
+        f"- 신고인 추정 피해 면적 변화: {area(change.before_m2) if change.before_m2 else '미상'}"
         f" → {area(change.after_m2) if change.after_m2 else '미상'}"
-        " (농민 추정값, 공식 확인값 아님)",
+        " (신고인 추정값, 공식 확인값 아님)",
     ]
     return "\n".join(lines)
 
@@ -57,8 +57,8 @@ def observation_header(obs: ObservationInput, role: str) -> str:
     lines = [
         f"## {role}: {obs.observation_id} ({OBSERVATION_TYPE_LABELS[obs.observation_type]})",
         f"- 관찰일: {_date(obs.observed_at)}",
-        f"- 농민 설명: {obs.description or '없음'}",
-        f"- 농민이 고른 증상: {symptoms_text(obs)}",
+        f"- 신고인 설명: {obs.description or '없음'}",
+        f"- 신고인이 고른 증상: {symptoms_text(obs)}",
         f"- 첨부 사진: {len(obs.evidences)}장",
     ]
     return "\n".join(lines)
@@ -97,7 +97,7 @@ async def run(req: TemporalRequest, settings: Settings) -> tuple[TemporalResult,
         analysis = await _analyze_live(req, settings)
     analysis = keep_known_evidence_ids(analysis, all_ids)
 
-    # 농민 추정 면적이 늘면 AI 판단과 관계없이 보완을 권장한다.
+    # 신고인 추정 면적이 늘면 AI 판단과 관계없이 보완을 권장한다.
     change = area_change(req)
     area_increased = (
         change.before_m2 is not None
@@ -107,7 +107,7 @@ async def run(req: TemporalRequest, settings: Settings) -> tuple[TemporalResult,
     recommended = analysis.supplement_recommended or area_increased
     reason = analysis.supplement_reason
     if recommended and not reason:
-        reason = "농민 추정 피해 면적이 늘었습니다."
+        reason = "신고인 추정 피해 면적이 늘었습니다."
 
     result = TemporalResult(
         **(dict(analysis) | {"supplement_recommended": recommended, "supplement_reason": reason}),

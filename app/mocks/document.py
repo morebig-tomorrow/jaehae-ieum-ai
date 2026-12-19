@@ -31,7 +31,7 @@ def mock_supplement(req: SupplementDocumentRequest) -> SupplementDraft:
             opinion.append(
                 Opinion(
                     text=(
-                        f"{josa(f.phenomenon, '은/는')} 농민이 추가로 신고한 내용으로 "
+                        f"{josa(f.phenomenon, '은/는')} 신고인이 추가로 신고한 내용으로 "
                         "사진만으로는 범위를 확인할 수 없습니다."
                     ),
                     basis=OpinionBasis.FARMER_REPORTED,
@@ -43,7 +43,7 @@ def mock_supplement(req: SupplementDocumentRequest) -> SupplementDraft:
         opinion.append(
             Opinion(
                 text=(
-                    f"농민 추정 피해 면적이 {area(before)}에서 {area(after)}로 바뀌었으나 "
+                    f"신고인 추정 피해 면적이 {area(before)}에서 {area(after)}로 바뀌었으나 "
                     "공식 확인값이 아니므로 현장 확인이 필요합니다."
                 ),
                 basis=OpinionBasis.FARMER_REPORTED,
@@ -102,7 +102,7 @@ def mock_inspection(req: InspectionDocumentRequest) -> InspectionDraft:
             Opinion(
                 text=(
                     f"현장 실측 피해 면적은 {area(ins.inspected_damage_area_m2)}이며, "
-                    f"농민 추정 면적({area(latest)})과 구분하여 기재합니다."
+                    f"신고인 추정 면적({area(latest)})과 구분하여 기재합니다."
                 ),
                 basis=OpinionBasis.FIELD_CONFIRMED,
                 evidence_ids=ins.evidence_ids,
