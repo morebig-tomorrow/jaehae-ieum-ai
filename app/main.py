@@ -25,7 +25,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     errors = [
         ErrorDetail(
             code=ErrorCode.INVALID_REQUEST,
-            message=err.get("msg", "요청 형식이 올바르지 않습니다."),
+            message=f"요청 형식이 올바르지 않습니다. ({err.get('msg', '')})",
             field=".".join(str(p) for p in err.get("loc", ()) if p != "body") or None,
         )
         for err in exc.errors()

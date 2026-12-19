@@ -37,7 +37,7 @@ def test_inspection_register_opinion_and_unconfirmed(client):
 
     assert result["document_type"] == "INSPECTION_REGISTER"
     assert result["unconfirmed_items"] == [
-        {"item_id": "S-04", "label": "낙과 확인", "reason": "낙과 일부가 수거되어 범위 확인 불가"}
+        {"item_id": "S-05", "label": "낙과 확인", "reason": "낙과 일부가 수거되어 범위 확인 불가"}
     ]
     text = " ".join(o["text"] for o in result["opinion"])
     assert "1,650㎡" in text and "1,800㎡" in text

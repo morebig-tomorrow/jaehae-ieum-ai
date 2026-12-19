@@ -186,13 +186,13 @@ def inspection_request() -> InspectionDocumentRequest:
                     evidence_ids=["EV-1001"],
                 ),
                 ChecklistResult(
-                    item_id="S-03",
+                    item_id="S-04",
                     label="부패 의심 확인",
                     value=ChecklistValue.CONFIRMED,
                     evidence_ids=["EV-1002"],
                 ),
                 ChecklistResult(
-                    item_id="S-04",
+                    item_id="S-05",
                     label="낙과 확인",
                     value=ChecklistValue.UNABLE_TO_CONFIRM,
                     memo="낙과 일부가 수거되어 범위 확인 불가",
