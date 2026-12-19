@@ -1,0 +1,14 @@
+{
+  "success": false,
+  "report_id": "JEJU-2026-0001",
+  "result": null,
+  "next_action": "MANUAL_INPUT",
+  "errors": [
+    {
+      "code": "NOT_IMPLEMENTED",
+      "message": "실제 AI 분석은 아직 준비 중입니다.",
+      "field": null
+    }
+  ],
+  "mode": "live"
+}

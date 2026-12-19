@@ -219,6 +219,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 | 필드 | 설명 |
 |---|---|
+| `document_type` | `SUPPLEMENT_REQUEST` |
 | `change_summary` | 추가로 확인된 변화 요약 |
 | `opinion[]` | `Opinion` |
 | `recommendation` | 담당자에게 권하는 다음 확인 |
@@ -229,6 +230,7 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 | 필드 | 설명 |
 |---|---|
+| `document_type` | `INSPECTION_REGISTER` |
 | `opinion[]` | `Opinion`. 현장 확인, 사진 관찰, 농민 신고를 구분한다 |
 | `unconfirmed_items[]` | `{item_id, label, reason}`. 미입력·확인 불가 항목 (`item_id` 는 체크리스트 밖 항목이면 null) |
 | `evidence_ids[]` | 근거 사진 |

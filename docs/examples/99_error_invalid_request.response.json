@@ -1,0 +1,14 @@
+{
+  "success": false,
+  "report_id": "JEJU-2026-0001",
+  "result": null,
+  "next_action": "MANUAL_INPUT",
+  "errors": [
+    {
+      "code": "INVALID_REQUEST",
+      "message": "요청 형식이 올바르지 않습니다. (Input should be 'HAIL', 'FLOODING', 'COLD_DAMAGE', 'STRONG_WIND', 'HEAVY_RAIN' or 'OTHER')",
+      "field": "report.disaster_type"
+    }
+  ],
+  "mode": "mock"
+}
