@@ -1,6 +1,6 @@
 from app import demo_data
-from app.mocks.review import mock_review
-from app.mocks.temporal import mock_temporal
+from tests.analysis_fixtures.review import mock_review
+from tests.analysis_fixtures.temporal import mock_temporal
 
 
 def _full_request():

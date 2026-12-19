@@ -14,9 +14,8 @@ from app.agents.prompt_text import (
 )
 from app.config import Settings
 from app.llm.client import get_llm_client
-from app.mocks.document import mock_inspection, mock_supplement
 from app.prompts import document_inspection, document_supplement
-from app.schemas.common import AIMode, NextAction
+from app.schemas.common import NextAction
 from app.schemas.document import (
     ChecklistResult,
     ChecklistValue,
@@ -174,10 +173,7 @@ async def _supplement(
     req: SupplementDocumentRequest, settings: Settings
 ) -> SupplementDocumentResult:
     allowed = evidence_ids_of([req.initial_observation, req.current_observation])
-    if settings.ai_mode == AIMode.MOCK:
-        draft = mock_supplement(req)
-    else:
-        draft = await _supplement_live(req, settings)
+    draft = await _supplement_live(req, settings)
     draft = keep_known_refs(draft, allowed, [i.item_no for i in req.report.damage_items])
     return SupplementDocumentResult(
         **dict(draft),
@@ -193,10 +189,7 @@ async def _inspection(
     allowed += [i for r in ins.checklist_results for i in r.evidence_ids]
     allowed += [i for r in ins.item_results for i in r.evidence_ids]
     unconfirmed = unconfirmed_items(req)
-    if settings.ai_mode == AIMode.MOCK:
-        draft = mock_inspection(req)
-    else:
-        draft = await _inspection_live(req, settings, unconfirmed)
+    draft = await _inspection_live(req, settings, unconfirmed)
     draft = keep_known_refs(draft, allowed, [i.item_no for i in req.report.damage_items])
     return InspectionDocumentResult(
         **dict(draft),

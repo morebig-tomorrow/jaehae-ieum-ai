@@ -14,9 +14,9 @@ def test_execute_success():
     async def ok():
         return {"value": 1}, NextAction.READY_TO_SUBMIT
 
-    res = run(execute("R-1", ok, agent="test", timeout_seconds=1, mode=AIMode.MOCK))
+    res = run(execute("R-1", ok, agent="test", timeout_seconds=1, mode=AIMode.LIVE))
     assert res.success and res.next_action == NextAction.READY_TO_SUBMIT
-    assert res.mode == AIMode.MOCK and res.errors == []
+    assert res.mode == AIMode.LIVE and res.errors == []
 
 
 def test_execute_timeout_returns_manual_input():

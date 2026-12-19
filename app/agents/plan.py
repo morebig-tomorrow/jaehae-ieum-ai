@@ -1,4 +1,4 @@
-"""Inspection/Planning: 공통 체크리스트(코드) + 사례별 항목·복잡도(LLM/Mock)."""
+"""Inspection/Planning: 공통 체크리스트(코드) + 사례별 항목·복잡도(LLM)."""
 
 from app.agents.base import evidence_ids_of, keep_known_refs
 from app.agents.formatting import item_label, sort_observations
@@ -11,9 +11,8 @@ from app.agents.prompt_text import (
 )
 from app.config import Settings
 from app.llm.client import get_llm_client
-from app.mocks.plan import mock_plan
 from app.prompts.plan import INSTRUCTIONS, VERSION
-from app.schemas.common import AIMode, NextAction, ReportInput
+from app.schemas.common import NextAction, ReportInput
 from app.schemas.plan import (
     ChecklistCategory,
     ChecklistInputType,
@@ -109,10 +108,7 @@ async def _analyze_live(req: PlanRequest, settings: Settings) -> PlanAnalysis:
 
 
 async def run(req: PlanRequest, settings: Settings) -> tuple[PlanResult, NextAction]:
-    if settings.ai_mode == AIMode.MOCK:
-        analysis = mock_plan(req)
-    else:
-        analysis = await _analyze_live(req, settings)
+    analysis = await _analyze_live(req, settings)
     item_nos = [i.item_no for i in req.report.damage_items]
     analysis = keep_known_refs(analysis, evidence_ids_of(req.observations), item_nos)
 

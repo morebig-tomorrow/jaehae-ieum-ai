@@ -4,7 +4,7 @@ import pytest
 
 from app import demo_data
 from app.agents import temporal
-from app.mocks.temporal import mock_temporal
+from tests.analysis_fixtures.temporal import mock_temporal
 from tests.fakes import FakeLLM
 
 

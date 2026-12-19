@@ -14,8 +14,9 @@ from app.agents.base import AgentError
 from app.config import Settings
 from app.llm.client import LLMClient
 from app.llm.images import to_jpeg_data_url
-from app.mocks.review import mock_review
+from app.prompts.review import VERSION
 from app.schemas.review import ReviewAnalysis
+from tests.analysis_fixtures.review import mock_review
 from tests.fakes import FakeLLM
 
 
@@ -50,7 +51,7 @@ def test_live_sends_photos_with_ids_and_filters_result(live_client, fake_llm):
     captions = [c["text"] for c in content if c["type"] == "input_text"]
     assert all(any(f"[evidence_id: {i}]" in t for t in captions) for i in ids)
     assert "신고인 추정값" in captions[0]
-    assert fake.kwargs["agent"] == "review" and fake.kwargs["prompt_version"] == "review-v6"
+    assert fake.kwargs["agent"] == "review" and fake.kwargs["prompt_version"] == VERSION
 
     result = body["result"]
     assert "EV-9999" not in result["observed_damage"][0]["evidence_ids"]
@@ -76,12 +77,12 @@ def test_broken_image_becomes_image_load_failed(live_client, fake_llm):
     assert req.observation.evidences[0].evidence_id in body["errors"][0]["message"]
 
 
-def test_missing_api_settings_becomes_manual_input(client):
+def test_missing_api_settings_becomes_manual_input(live_client):
     from app.config import get_settings
     from app.main import app
 
-    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, ai_mode="live")
-    body = _post(client, demo_data.review_request()).json()
+    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, openai_api_key=None, openai_model=None)
+    body = _post(live_client, demo_data.review_request()).json()
     assert body["success"] is False and body["mode"] == "live"
     assert body["errors"][0]["code"] == "LLM_ERROR"
 

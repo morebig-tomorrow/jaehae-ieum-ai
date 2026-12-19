@@ -127,7 +127,6 @@ class ErrorCode(StrEnum):
 
 
 class AIMode(StrEnum):
-    MOCK = "mock"
     LIVE = "live"
 
 

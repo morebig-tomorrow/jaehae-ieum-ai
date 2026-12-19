@@ -28,7 +28,7 @@ def _data_url(path: Path) -> str:
 
 
 async def main(paths: list[str]) -> None:
-    settings = Settings(ai_mode="live")
+    settings = Settings()
     req = demo_data.review_request()
     if paths:
         evidences = req.observation.evidences

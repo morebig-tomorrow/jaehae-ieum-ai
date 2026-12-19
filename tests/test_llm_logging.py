@@ -41,7 +41,6 @@ def _response(parsed, status="completed"):
 def _client(tmp_path, response):
     settings = Settings(
         _env_file=None,
-        ai_mode="live",
         openai_api_key="test-key",
         openai_model="gpt-6.2-sol",
         llm_log_dir=tmp_path,
@@ -127,7 +126,7 @@ def test_agent_run_log_has_agent_and_result(caplog):
         return {}, NextAction.READY_TO_SUBMIT
 
     asyncio.run(execute("R-1", fail, agent="review", timeout_seconds=1, mode=AIMode.LIVE))
-    asyncio.run(execute("R-1", ok, agent="plan", timeout_seconds=1, mode=AIMode.MOCK))
+    asyncio.run(execute("R-1", ok, agent="plan", timeout_seconds=1, mode=AIMode.LIVE))
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("agent_run")]
     logged = [json.loads(line.removeprefix("agent_run ")) for line in lines]
     assert [(x["agent"], x["result"]) for x in logged] == [

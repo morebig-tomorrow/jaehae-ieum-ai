@@ -17,10 +17,9 @@ from app.config import Settings
 
 
 async def main() -> None:
-    settings = Settings(ai_mode="live")
-    mock = Settings(_env_file=None, ai_mode="mock")
-    review_result, _ = await review.run(demo_data.review_request(reinforced=True), mock)
-    temporal_result, _ = await temporal.run(demo_data.temporal_request(), mock)
+    settings = Settings()
+    review_result, _ = await review.run(demo_data.review_request(reinforced=True), settings)
+    temporal_result, _ = await temporal.run(demo_data.temporal_request(), settings)
     req = demo_data.plan_request(review_result, temporal_result)
 
     print(f"model={settings.openai_model} effort={settings.openai_reasoning_effort}")
