@@ -23,6 +23,7 @@ from app.schemas.document import (
     InspectionDocumentRequest,
     InspectionInput,
 )
+from app.schemas.photo_check import PhotoCheckRequest
 from app.schemas.plan import PlanRequest
 from app.schemas.review import ReviewRequest, ReviewResult
 
@@ -112,6 +113,18 @@ def all_observations() -> list[ObservationInput]:
 
 def review_request(reinforced: bool = False) -> ReviewRequest:
     return ReviewRequest(report=report(), observation=initial_observation(reinforced))
+
+
+def photo_check_request(subject: PhotoSubject = PhotoSubject.WHOLE_TREE) -> PhotoCheckRequest:
+    """촬영 가이드 화면의 사진 한 장 확인. 신고서를 만들기 전이다."""
+    return PhotoCheckRequest(
+        check_id="PHOTO-CHECK-0001",
+        disaster_type=DisasterType.HAIL,
+        disaster_name="2026-12-06 제주 우박 (가상 시연 사례)",
+        facility_name="노지감귤",
+        subject=subject,
+        image_url=_PLACEHOLDER_JPEG,
+    )
 
 
 def plan_request(review_result: ReviewResult | None = None) -> PlanRequest:

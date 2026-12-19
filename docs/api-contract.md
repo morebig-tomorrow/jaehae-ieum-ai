@@ -1,6 +1,8 @@
 # API 계약 (Backend ↔ AI Service)
 
-> **v0.6 (2026-12-19)**: 추가 피해 기록을 없앴다. 행정 절차에 없는 단계라서다. `/ai/temporal`, 보완 요청서(`SUPPLEMENT_REQUEST`), `/ai/monitor`(P1, 재관찰 항목), `ObservationType.FOLLOW_UP`, `ObservationInput.item_estimates`, review의 `recheck_recommended`, plan의 `temporal_results`·`DAMAGE_EXPANSION`, `next_action` 의 `RECORD_ONLY`·`CREATE_SUPPLEMENT_DRAFT`·`SCHEDULE_MONITORING`·`NONE` 을 뺐다. **Backend에 알려야 한다.**
+> **v0.7 (2026-12-19, 구현 완료·Backend 합의 전)**: 사진 한 장의 촬영 적합성만 확인하는 `POST /ai/photo-check` 를 추가한다. 지금은 Backend `checkPhoto` 가 `/ai/review` 전체(출력 약 1,300토큰, 약 17초)를 불러 품질 항목 하나만 쓰고 있어서, 출력을 줄인 전용 엔드포인트로 나눈다. 다른 엔드포인트는 바뀌지 않는다.
+>
+> v0.6 (2026-12-19): 추가 피해 기록을 없앴다. 행정 절차에 없는 단계라서다. `/ai/temporal`, 보완 요청서(`SUPPLEMENT_REQUEST`), `/ai/monitor`(P1, 재관찰 항목), `ObservationType.FOLLOW_UP`, `ObservationInput.item_estimates`, review의 `recheck_recommended`, plan의 `temporal_results`·`DAMAGE_EXPANSION`, `next_action` 의 `RECORD_ONLY`·`CREATE_SUPPLEMENT_DRAFT`·`SCHEDULE_MONITORING`·`NONE` 을 뺐다. **Backend에 알려야 한다.**
 >
 > v0.5 (2026-12-19, Backend 연동 전): 피해신고서 피해내용 ①~⑩을 `damage_items`(최대 10건)로 받고, 피해물량을 신고서처럼 값과 단위(`DamageQuantity`)로 받는다. 단일 작물·면적 필드는 없앴다.
 >
@@ -59,8 +61,8 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 
 | 값 | 의미 | 나오는 곳 |
 |---|---|---|
-| `REQUEST_MORE_EVIDENCE` | 추가 촬영 권장. 보완 불가 사유를 적고 그대로 제출해도 된다 | review |
-| `READY_TO_SUBMIT` | 제출 가능 | review |
+| `REQUEST_MORE_EVIDENCE` | 추가 촬영 권장. 보완 불가 사유를 적고 그대로 제출해도 된다. photo-check에서는 다시 찍기 권장 | review, photo-check |
+| `READY_TO_SUBMIT` | 제출 가능. photo-check에서는 이 사진을 써도 됨 | review, photo-check |
 | `READY_FOR_ALLOCATION` | 조사 계획 완료, 배치 가능 | plan |
 | `AWAIT_OFFICER_REVIEW` | 담당자 검토 대기 | document |
 | `MANUAL_INPUT` | AI 실패, 수동 입력 | 모든 엔드포인트 |
@@ -168,6 +170,40 @@ Backend는 `success=false` 를 받으면 AIAnalysis를 `FAILED` 로 기록하고
 **next_action**: 부족한 증거가 있으면 `REQUEST_MORE_EVIDENCE`, 없으면 `READY_TO_SUBMIT`
 
 필수 입력 누락(`missing_fields`)은 Backend가 검증하므로 이 결과에 없다.
+
+### `POST /ai/photo-check`: 사진 한 장 촬영 적합성 확인 (P0)
+
+신고인이 촬영 가이드 화면에서 사진을 한 장 찍을 때마다 부른다. 신고서가 만들어지기 전이므로 `report` 를 받지 않는다. 피해 현상 분석, 신고와의 일치, 부족한 증거는 다루지 않는다(그건 `/ai/review` 몫). **이 사진이 고른 촬영 대상을 또렷하게 담았는지만 본다.**
+
+**요청**
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `check_id` | string? | Backend가 붙이는 확인 ID (로그 추적용). 응답의 `report_id` 로 돌려준다 |
+| `disaster_type` | string? | 신고하려는 재해 사건의 유형 코드 (`ReportInput.disaster_type` 과 같음) |
+| `disaster_name` | string? | 재해 사건 이름 |
+| `facility_name` | string? | 피해시설명 (예: `노지감귤`). 모르면 생략 |
+| `subject` | `CLOSE_UP` \| `WHOLE_TREE` \| `FIELD_OVERVIEW` \| `DAMAGE_ZONE` | 신고인이 고른 촬영 대상. `OTHER`·`UNKNOWN` 은 422 |
+| `image_url` | string | `EvidenceInput.image_url` 과 같은 형식 (JPEG/PNG data URL) |
+
+**result**
+
+| 필드 | 설명 |
+|---|---|
+| `status` | `SUITABLE`(이 사진을 써도 됨) / `RETAKE`(다시 찍기 권장). **코드가 아래 값으로 정한다** |
+| `subject_match` | `MATCH` / `MISMATCH` / `UNKNOWN`. 사진이 고른 촬영 대상을 담았는지 |
+| `focus`, `brightness`, `coverage`, `crop_identifiable` | `Quality`. `/ai/review` 의 `evidence_quality` 와 같은 뜻 |
+| `issues[]` | 다시 찍어야 하는 이유. `FOCUS` / `BRIGHTNESS` / `SUBJECT_MISMATCH` / `COVERAGE`. `SUITABLE` 이면 빈 목록. **코드가 정한다** |
+| `message` | 신고인 화면에 보여줄 한 문장 (60자 안팎, '~요'체). `RETAKE` 면 어떻게 다시 찍을지 안내한다 |
+
+- `issues` 규칙: `focus` 가 `GOOD` 이 아니면 `FOCUS`, `brightness` 가 `GOOD` 이 아니면 `BRIGHTNESS`, `subject_match` 가 `MATCH` 가 아니면 `SUBJECT_MISMATCH`, `coverage` 가 `POOR` 이면 `COVERAGE`. 이 순서대로 담는다.
+- `status` 규칙: `issues` 가 비어 있으면 `SUITABLE`, 아니면 `RETAKE`. 지금 Backend `photoCheckResult` 의 판단과 같다.
+- Backend는 `issues` 첫 번째 값에 맞춘 고정 문구를 써도 되고 `message` 를 그대로 써도 된다.
+- 예시: `docs/examples/07_photo_check.*.json`
+- AI 실패는 다른 엔드포인트처럼 `success=false`, `MANUAL_INPUT` 이다. Backend는 지금처럼 `UNAVAILABLE` 로 보여 준다.
+- 결과를 저장하지 않으며 신고·분석 이력에 남기지 않는다(지금 Backend 동작과 같음).
+
+**next_action**: `SUITABLE` 이면 `READY_TO_SUBMIT`, `RETAKE` 면 `REQUEST_MORE_EVIDENCE`
 
 ### `POST /ai/plan`: 현장조사 계획 (P0)
 

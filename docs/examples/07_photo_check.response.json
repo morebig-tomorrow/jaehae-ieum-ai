@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "report_id": "PHOTO-CHECK-0001",
+  "result": {
+    "subject_match": "MATCH",
+    "crop_identifiable": "GOOD",
+    "focus": "GOOD",
+    "brightness": "GOOD",
+    "coverage": "GOOD",
+    "message": "나무 전체 모습이 또렷하게 잘 보여요.",
+    "status": "SUITABLE",
+    "issues": []
+  },
+  "next_action": "READY_TO_SUBMIT",
+  "errors": [],
+  "mode": "live"
+}
