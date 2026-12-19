@@ -1,0 +1,81 @@
+"""증거 사진을 OpenAI Responses API 입력(input_image)으로 바꾼다.
+
+MVP에서 Backend는 사진을 JPEG/PNG data URL로 보낸다. 서명 URL(http(s))도 받을 수 있게 둔다.
+EXIF 회전을 보정하고 긴 변을 줄여 다시 JPEG data URL로 만든다.
+"""
+
+import asyncio
+import base64
+import binascii
+import io
+
+import httpx
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from app.agents.base import AgentError
+from app.schemas.common import PHOTO_SUBJECT_LABELS, ErrorCode, EvidenceInput
+
+JPEG_QUALITY = 85
+
+
+def decode_data_url(url: str) -> bytes:
+    header, sep, data = url.partition(",")
+    if not sep or ";base64" not in header:
+        raise ValueError("base64 data URL이 아닙니다.")
+    return base64.b64decode(data, validate=True)
+
+
+async def load_image_bytes(url: str, client: httpx.AsyncClient) -> bytes:
+    if url.startswith("data:"):
+        return decode_data_url(url)
+    if url.startswith(("http://", "https://")):
+        response = await client.get(url, follow_redirects=True)
+        response.raise_for_status()
+        return response.content
+    raise ValueError("지원하지 않는 image_url 형식입니다.")
+
+
+def to_jpeg_data_url(raw: bytes, max_edge_px: int) -> str:
+    with Image.open(io.BytesIO(raw)) as img:
+        img = ImageOps.exif_transpose(img)  # 휴대폰 사진 회전 보정
+        img = img.convert("RGB")
+        img.thumbnail((max_edge_px, max_edge_px))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=JPEG_QUALITY)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def evidence_caption(e: EvidenceInput) -> str:
+    captured = e.captured_at.isoformat() if e.captured_at else "미상"
+    return (
+        f"[evidence_id: {e.evidence_id}] 촬영 대상(농민 선택): "
+        f"{PHOTO_SUBJECT_LABELS[e.subject]}, 촬영 시각: {captured}"
+    )
+
+
+async def evidence_content(
+    evidences: list[EvidenceInput], *, max_edge_px: int, timeout_seconds: float
+) -> list[dict]:
+    """사진마다 [설명 텍스트, 이미지] 쌍을 만든다.
+
+    설명 텍스트의 evidence_id 로 모델이 근거를 인용하게 한다.
+    """
+    content: list[dict] = []
+    async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+        for e in evidences:
+            try:
+                raw = await load_image_bytes(e.image_url, client)
+                image_url = await asyncio.to_thread(to_jpeg_data_url, raw, max_edge_px)
+            except (
+                ValueError,
+                binascii.Error,
+                httpx.HTTPError,
+                UnidentifiedImageError,
+                OSError,
+            ) as exc:
+                raise AgentError(
+                    ErrorCode.IMAGE_LOAD_FAILED, f"사진을 불러오지 못했습니다: {e.evidence_id}"
+                ) from exc
+            content.append({"type": "input_text", "text": evidence_caption(e)})
+            content.append({"type": "input_image", "image_url": image_url, "detail": "high"})
+    return content
