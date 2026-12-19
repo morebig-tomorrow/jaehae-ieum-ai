@@ -11,7 +11,8 @@
         "evidence_ids": [
           "EV-0001",
           "EV-0002"
-        ]
+        ],
+        "damage_item_no": 1
       },
       {
         "phenomenon": "과실 파손",
@@ -21,7 +22,8 @@
         "evidence_ids": [
           "EV-0001",
           "EV-0002"
-        ]
+        ],
+        "damage_item_no": 1
       }
     ],
     "evidence_quality": [
@@ -77,21 +79,24 @@
         "evidence_ids": [
           "EV-0001",
           "EV-0002"
-        ]
+        ],
+        "damage_item_no": 1
       },
       {
         "type": "WHOLE_TREE",
         "label": "나무 전체 사진",
         "evidence_ids": [
           "EV-0003"
-        ]
+        ],
+        "damage_item_no": 1
       },
       {
         "type": "FIELD_OVERVIEW",
         "label": "농지 전경 사진",
         "evidence_ids": [
           "EV-0004"
-        ]
+        ],
+        "damage_item_no": 1
       }
     ],
     "missing_evidence": [],
@@ -99,9 +104,10 @@
     "farmer_message": "제출하신 사진으로 피해 현상과 범위를 확인할 수 있습니다. 신고를 제출해주세요.",
     "review_items": [
       {
-        "item": "실제 피해 면적 측정",
-        "reason": "신고인 추정 면적(1,000㎡)은 사진으로 확인할 수 없습니다.",
-        "evidence_ids": []
+        "item": "① 노지감귤 실제 피해물량 측정",
+        "reason": "신고인 추정 피해물량(1,000㎡)은 사진으로 확인할 수 없습니다.",
+        "evidence_ids": [],
+        "damage_item_no": 1
       },
       {
         "item": "피해 진행 여부 재관찰",
@@ -109,7 +115,8 @@
         "evidence_ids": [
           "EV-0001",
           "EV-0002"
-        ]
+        ],
+        "damage_item_no": null
       }
     ],
     "recheck_recommended": true

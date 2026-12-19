@@ -7,9 +7,17 @@
     "disaster_occurred_at": "2026-12-06",
     "reported_at": "2026-12-07T10:30:00+09:00",
     "region": "남원읍",
-    "crop_type": "노지감귤",
-    "cultivation_area_m2": 3300.0,
-    "initial_damage_area_m2": 1000.0
+    "damage_items": [
+      {
+        "item_no": 1,
+        "facility_name": "노지감귤",
+        "total_area_m2": 3300.0,
+        "reported_quantity": {
+          "value": 1000.0,
+          "unit": "㎡"
+        }
+      }
+    ]
   },
   "previous_observations": [
     {
@@ -19,7 +27,15 @@
       "submitted_at": "2026-12-07T10:30:00+09:00",
       "description": "감귤 표면이 상하고 일부 과실이 파손됨",
       "symptoms": [],
-      "estimated_damage_area_m2": 1000.0,
+      "item_estimates": [
+        {
+          "item_no": 1,
+          "reported_quantity": {
+            "value": 1000.0,
+            "unit": "㎡"
+          }
+        }
+      ],
       "evidences": [
         {
           "evidence_id": "EV-0001",
@@ -27,7 +43,8 @@
           "captured_at": "2026-12-07T09:40:00+09:00",
           "subject": "CLOSE_UP",
           "source": "FARMER",
-          "note": null
+          "note": null,
+          "damage_item_no": 1
         },
         {
           "evidence_id": "EV-0002",
@@ -35,7 +52,8 @@
           "captured_at": "2026-12-07T09:42:00+09:00",
           "subject": "CLOSE_UP",
           "source": "FARMER",
-          "note": null
+          "note": null,
+          "damage_item_no": 1
         },
         {
           "evidence_id": "EV-0003",
@@ -43,7 +61,8 @@
           "captured_at": "2026-12-07T10:05:00+09:00",
           "subject": "WHOLE_TREE",
           "source": "FARMER",
-          "note": null
+          "note": null,
+          "damage_item_no": 1
         },
         {
           "evidence_id": "EV-0004",
@@ -51,7 +70,8 @@
           "captured_at": "2026-12-07T10:08:00+09:00",
           "subject": "FIELD_OVERVIEW",
           "source": "FARMER",
-          "note": null
+          "note": null,
+          "damage_item_no": 1
         }
       ]
     },
@@ -62,7 +82,7 @@
       "submitted_at": "2026-12-09T14:20:00+09:00",
       "description": "기존 상처 부위 재확인",
       "symptoms": [],
-      "estimated_damage_area_m2": null,
+      "item_estimates": [],
       "evidences": [
         {
           "evidence_id": "EV-0005",
@@ -70,7 +90,8 @@
           "captured_at": "2026-12-09T13:50:00+09:00",
           "subject": "CLOSE_UP",
           "source": "FARMER",
-          "note": null
+          "note": null,
+          "damage_item_no": 1
         },
         {
           "evidence_id": "EV-0006",
@@ -78,7 +99,8 @@
           "captured_at": "2026-12-09T13:55:00+09:00",
           "subject": "WHOLE_TREE",
           "source": "FARMER",
-          "note": null
+          "note": null,
+          "damage_item_no": 1
         }
       ]
     }
@@ -94,7 +116,15 @@
       "부패 의심",
       "낙과"
     ],
-    "estimated_damage_area_m2": 1800.0,
+    "item_estimates": [
+      {
+        "item_no": 1,
+        "reported_quantity": {
+          "value": 1800.0,
+          "unit": "㎡"
+        }
+      }
+    ],
     "evidences": [
       {
         "evidence_id": "EV-0007",
@@ -102,7 +132,8 @@
         "captured_at": "2026-12-11T14:40:00+09:00",
         "subject": "CLOSE_UP",
         "source": "FARMER",
-        "note": null
+        "note": null,
+        "damage_item_no": 1
       },
       {
         "evidence_id": "EV-0008",
@@ -110,7 +141,8 @@
         "captured_at": "2026-12-11T14:45:00+09:00",
         "subject": "DAMAGE_ZONE",
         "source": "FARMER",
-        "note": null
+        "note": null,
+        "damage_item_no": 1
       },
       {
         "evidence_id": "EV-0009",
@@ -118,7 +150,8 @@
         "captured_at": "2026-12-11T14:50:00+09:00",
         "subject": "FIELD_OVERVIEW",
         "source": "FARMER",
-        "note": null
+        "note": null,
+        "damage_item_no": 1
       }
     ]
   }

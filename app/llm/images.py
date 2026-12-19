@@ -47,8 +47,9 @@ def to_jpeg_data_url(raw: bytes, max_edge_px: int) -> str:
 
 def evidence_caption(e: EvidenceInput) -> str:
     captured = e.captured_at.isoformat() if e.captured_at else "미상"
+    item = f"피해 항목 {e.damage_item_no}번" if e.damage_item_no else "피해 항목 미지정"
     return (
-        f"[evidence_id: {e.evidence_id}] 촬영 대상(신고인 선택): "
+        f"[evidence_id: {e.evidence_id}] {item}, 촬영 대상(신고인 선택): "
         f"{PHOTO_SUBJECT_LABELS[e.subject]}, 촬영 시각: {captured}"
     )
 

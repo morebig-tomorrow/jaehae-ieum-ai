@@ -12,7 +12,8 @@
           "EV-0007",
           "EV-0008",
           "EV-0009"
-        ]
+        ],
+        "damage_item_no": null
       },
       {
         "phenomenon": "부패 의심",
@@ -23,14 +24,16 @@
           "EV-0007",
           "EV-0008",
           "EV-0009"
-        ]
+        ],
+        "damage_item_no": null
       },
       {
         "phenomenon": "낙과",
         "description": "신고인이 낙과를 추가로 신고했습니다. 사진으로 범위는 확인되지 않습니다.",
         "certainty": "SUSPECTED",
         "source": "FARMER_REPORT",
-        "evidence_ids": []
+        "evidence_ids": [],
+        "damage_item_no": null
       }
     ],
     "persistent_observations": [
@@ -42,7 +45,8 @@
         "evidence_ids": [
           "EV-0001",
           "EV-0007"
-        ]
+        ],
+        "damage_item_no": null
       }
     ],
     "comparison": [
@@ -111,7 +115,8 @@
           "EV-0007",
           "EV-0008",
           "EV-0009"
-        ]
+        ],
+        "damage_item_no": null
       },
       {
         "item": "부패 의심 현장 확인",
@@ -120,12 +125,14 @@
           "EV-0007",
           "EV-0008",
           "EV-0009"
-        ]
+        ],
+        "damage_item_no": null
       },
       {
         "item": "낙과 현장 확인",
         "reason": "신고인 신고 내용",
-        "evidence_ids": []
+        "evidence_ids": [],
+        "damage_item_no": null
       }
     ],
     "supplement_recommended": true,
@@ -135,12 +142,23 @@
       "OBS-0001",
       "OBS-0002"
     ],
-    "area_change": {
-      "before_m2": 1000.0,
-      "after_m2": 1800.0,
-      "source": "FARMER_ESTIMATE",
-      "is_official": false
-    },
+    "area_changes": [
+      {
+        "damage_item_no": 1,
+        "facility_name": "노지감귤",
+        "before": {
+          "value": 1000.0,
+          "unit": "㎡"
+        },
+        "after": {
+          "value": 1800.0,
+          "unit": "㎡"
+        },
+        "increased": true,
+        "source": "FARMER_ESTIMATE",
+        "is_official": false
+      }
+    ],
     "evidence_ids": [
       "EV-0001",
       "EV-0002",

@@ -99,7 +99,11 @@ def test_successful_call_is_saved_without_image_data(tmp_path, caplog):
     assert entry["prompt_version"] == "review-v1" and entry["prompt_hash"] == prompt_hash("지시문")
     assert entry["input_tokens"] == 10_000 and entry["reasoning_tokens"] == 300
     assert entry["cost_usd"] is not None and entry["response_id"] == "resp_1"
-    assert entry["output"] == {"target": "나무 전체", "instruction": "물러서서 찍어 주세요."}
+    assert entry["output"] == {
+        "target": "나무 전체",
+        "instruction": "물러서서 찍어 주세요.",
+        "damage_item_no": None,
+    }
     assert entry["input"][1] == {"type": "input_image", "omitted": True}
     saved = (tmp_path / next(tmp_path.glob("*.jsonl")).name).read_text(encoding="utf-8")
     assert "data:image" not in saved and "test-key" not in saved
@@ -134,7 +138,7 @@ def test_agent_run_log_has_agent_and_result(caplog):
 
 
 def test_prompt_has_version_and_stable_hash():
-    assert VERSION == "review-v4"
+    assert VERSION == "review-v6"
     assert (
         prompt_hash(INSTRUCTIONS) == prompt_hash(INSTRUCTIONS)
         and len(prompt_hash(INSTRUCTIONS)) == 8

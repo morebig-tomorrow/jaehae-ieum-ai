@@ -10,8 +10,9 @@
 
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # ---------------------------------------------------------------------------
 # 열거형
@@ -134,6 +135,40 @@ class AIMode(StrEnum):
 # 입력 모델 (Backend → AI)
 # ---------------------------------------------------------------------------
 
+MAX_DAMAGE_ITEMS = 10  # 피해신고서 피해내용 ①~⑩
+
+DamageItemNo = Annotated[int, Field(ge=1, le=MAX_DAMAGE_ITEMS)]
+
+
+class DamageQuantity(BaseModel):
+    """피해신고서의 피해물량. 단위는 신고서에 적은 그대로 받고 AI가 바꾸거나 환산하지 않는다."""
+
+    value: float | None = Field(None, description="수량. 모르면 null")
+    unit: str | None = Field(None, description="신고서에 적은 단위 그대로, 예: ㎡, 주, 동")
+
+
+class DamageItemInput(BaseModel):
+    """피해신고서 피해내용 한 칸(①~⑩).
+
+    피해 발생 위치(주소), 면허·허가·등록 번호, 확정 피해물량, 피해 구분, 피해 원인,
+    간접지원 여부는 받지 않는다. 앞의 둘은 개인정보·식별 정보이고 나머지는 담당 공무원이나
+    행정 절차가 정하는 값이다.
+    """
+
+    item_no: DamageItemNo = Field(description="신고서의 ①~⑩ 번호. Backend가 붙인다")
+    facility_name: str | None = Field(None, description="피해시설명, 예: 노지감귤, 비가림 하우스")
+    total_area_m2: float | None = Field(None, description="총면적(소유 + 임차), ㎡")
+    reported_quantity: DamageQuantity | None = Field(
+        None, description="신고 피해물량. 신고인 추정값이며 확정 후 바뀌지 않는다"
+    )
+
+
+class ItemEstimate(BaseModel):
+    """추가 관찰 때 신고인이 다시 적은 항목별 피해물량."""
+
+    item_no: DamageItemNo
+    reported_quantity: DamageQuantity = Field(description="신고인 추정값")
+
 
 class EvidenceInput(BaseModel):
     """사진 1장."""
@@ -146,6 +181,9 @@ class EvidenceInput(BaseModel):
     subject: PhotoSubject = Field(PhotoSubject.UNKNOWN, description="촬영 대상")
     source: EvidenceSource = EvidenceSource.FARMER
     note: str | None = None
+    damage_item_no: DamageItemNo | None = Field(
+        None, description="이 사진이 속한 피해 항목 번호. 모르면 null"
+    )
 
 
 class ObservationInput(BaseModel):
@@ -157,7 +195,9 @@ class ObservationInput(BaseModel):
     submitted_at: datetime | None = Field(None, description="제출 시각")
     description: str | None = Field(None, description="신고인이 쓴 피해 내용")
     symptoms: list[str] = Field(default_factory=list, description="신고인이 고른 증상")
-    estimated_damage_area_m2: float | None = Field(None, description="신고인 추정 면적")
+    item_estimates: list[ItemEstimate] = Field(
+        default_factory=list, description="항목별 신고인 추정 피해물량"
+    )
     evidences: list[EvidenceInput] = Field(default_factory=list)
 
 
@@ -176,11 +216,19 @@ class ReportInput(BaseModel):
     disaster_occurred_at: date | None = Field(None, description="재해 발생일")
     reported_at: datetime | None = Field(None, description="최초 신고 시각")
     region: str | None = Field(None, description="권역·읍면동, 예: 남원읍")
-    crop_type: str | None = Field(None, description="작물, 예: 노지감귤")
-    cultivation_area_m2: float | None = Field(None, description="전체 경작 면적")
-    initial_damage_area_m2: float | None = Field(
-        None, description="최초 신고 피해 면적. 신고인 추정값이며 확정 후 바뀌지 않는다"
+    damage_items: list[DamageItemInput] = Field(
+        default_factory=list,
+        max_length=MAX_DAMAGE_ITEMS,
+        description="피해신고서 피해내용 ①~⑩. 최대 10건",
     )
+
+    @field_validator("damage_items")
+    @classmethod
+    def _unique_item_no(cls, items: list[DamageItemInput]) -> list[DamageItemInput]:
+        numbers = [i.item_no for i in items]
+        if len(numbers) != len(set(numbers)):
+            raise ValueError("damage_items 의 item_no 가 중복되었습니다")
+        return items
 
 
 # ---------------------------------------------------------------------------
@@ -196,6 +244,7 @@ class Finding(BaseModel):
     certainty: Certainty
     source: FindingSource
     evidence_ids: list[str] = Field(default_factory=list)
+    damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class ReviewItem(BaseModel):
@@ -204,6 +253,7 @@ class ReviewItem(BaseModel):
     item: str
     reason: str
     evidence_ids: list[str] = Field(default_factory=list)
+    damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class Opinion(BaseModel):
@@ -212,6 +262,7 @@ class Opinion(BaseModel):
     text: str
     basis: OpinionBasis
     evidence_ids: list[str] = Field(default_factory=list)
+    damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 # ---------------------------------------------------------------------------

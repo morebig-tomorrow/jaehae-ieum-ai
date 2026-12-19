@@ -4,6 +4,7 @@ import pytest
 
 from app import demo_data
 from app.agents import document
+from app.agents.temporal import area_changes
 from app.mocks.document import mock_inspection, mock_supplement
 from app.mocks.temporal import mock_temporal
 from app.schemas.temporal import TemporalResult
@@ -22,7 +23,7 @@ def _supplement_request():
         **dict(analysis),
         current_observation_id=temporal_req.current_observation.observation_id,
         compared_observation_ids=[o.observation_id for o in temporal_req.previous_observations],
-        area_change={"before_m2": 1000, "after_m2": 1800},
+        area_changes=area_changes(temporal_req),
         evidence_ids=[],
     )
     return demo_data.supplement_request(temporal_result)
@@ -49,12 +50,13 @@ def test_supplement_live_sends_text_only(live_client, fake_llm):
     content = fake.calls[0]
     assert {c["type"] for c in content} == {"input_text"}
     text = "\n".join(c["text"] for c in content)
-    assert "1,000㎡ → 1,800㎡ (신고인 추정값" in text
+    assert "- 항목별 신고인 추정 피해물량 변화 (신고인 추정값, 공식 확인값 아님):" in text
+    assert "  - 1번 ① 노지감귤: 1,000㎡ → 1,800㎡" in text
     assert "## 최초 관찰: OBS-0001" in text and "## 이번 관찰: OBS-0003" in text
     assert "[evidence_id: EV-0007]" in text
     assert "## 시점 비교 결과" in text
     assert fake.kwargs["agent"] == "document"
-    assert fake.kwargs["prompt_version"] == "document-supplement-v3"
+    assert fake.kwargs["prompt_version"] == "document-supplement-v5"
 
 
 def test_supplement_live_filters_unknown_ids_and_adds_disclaimer(live_client, fake_llm):
@@ -81,11 +83,12 @@ def test_inspection_live_sends_field_results_as_text(live_client, fake_llm):
     assert {c["type"] for c in content} == {"input_text"}
     text = "\n".join(c["text"] for c in content)
     assert "## 관찰: OBS-0001" in text and "## 관찰: OBS-0003" in text
-    assert "1,800㎡ (신고인 추정값)" in text
-    assert "현장 실측 피해 면적: 1,650㎡ (현장 실측값)" in text
+    assert "1번 ① 신고인 추정 피해물량: 1,800㎡ (신고인 추정값)" in text
+    assert "  - 1번 ① 노지감귤: 1,650㎡ (사진: EV-1003)" in text
+    assert "(현장 실측값, 확정 피해물량 아님)" in text
     assert "- S-05 낙과 확인: 확인 불가, 메모: 낙과 일부가 수거되어 범위 확인 불가" in text
     assert "## 미확인 항목\n- 낙과 확인: 낙과 일부가 수거되어 범위 확인 불가" in text
-    assert fake.kwargs["prompt_version"] == "document-inspection-v3"
+    assert fake.kwargs["prompt_version"] == "document-inspection-v4"
 
 
 def test_inspection_live_keeps_code_owned_parts(live_client, fake_llm):

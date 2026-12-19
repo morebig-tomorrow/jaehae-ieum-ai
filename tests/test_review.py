@@ -36,7 +36,7 @@ def test_evidence_ids_come_from_request(client):
 
 def test_empty_report_fields_do_not_block(client):
     req = demo_data.review_request()
-    req.report.crop_type = None
+    req.report.damage_items = []
     req.report.disaster_type = None
     assert _post(client, req).json()["success"] is True
 

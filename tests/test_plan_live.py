@@ -43,10 +43,11 @@ def test_plan_live_sends_history_and_results_as_text(live_client, fake_llm):
     joined = "\n".join(texts)
     assert "## 신고 검토 결과" in joined
     assert "## 시점 비교 결과 (이번 관찰 OBS-0003)" in joined
-    assert "1,800㎡ (신고인 추정값)" in joined
+    assert "1번 ① 신고인 추정 피해물량: 1,800㎡ (신고인 추정값)" in joined
+    assert "1번 ① 노지감귤: 총면적 3,300㎡, 신고 피해물량 1,000㎡ (신고인 추정값)" in joined
     assert "대기" not in joined  # 대기일·관리자 시급성은 코드가 붙이므로 보내지 않는다
     assert fake.kwargs["agent"] == "plan"
-    assert fake.kwargs["prompt_version"] == "plan-v4"
+    assert fake.kwargs["prompt_version"] == "plan-v5"
 
 
 def test_plan_live_code_owns_ids_minutes_and_reasons(live_client, fake_llm):

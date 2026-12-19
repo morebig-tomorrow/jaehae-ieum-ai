@@ -12,12 +12,17 @@ def test_day5_recommends_supplement_and_keeps_farmer_areas(client):
     assert body["success"] is True
     assert body["next_action"] == "CREATE_SUPPLEMENT_DRAFT"
     assert result["supplement_recommended"] is True
-    assert result["area_change"] == {
-        "before_m2": 1000,
-        "after_m2": 1800,
-        "source": "FARMER_ESTIMATE",
-        "is_official": False,
-    }
+    assert result["area_changes"] == [
+        {
+            "damage_item_no": 1,
+            "facility_name": "노지감귤",
+            "before": {"value": 1000, "unit": "㎡"},
+            "after": {"value": 1800, "unit": "㎡"},
+            "increased": True,
+            "source": "FARMER_ESTIMATE",
+            "is_official": False,
+        }
+    ]
     assert result["current_observation_id"] == "OBS-0003"
     assert result["compared_observation_ids"] == ["OBS-0001", "OBS-0002"]
 
@@ -32,7 +37,7 @@ def test_photo_symptoms_vs_farmer_only_symptoms(client):
 def test_no_change_records_only(client):
     req = demo_data.temporal_request()
     req.current_observation.symptoms = []
-    req.current_observation.estimated_damage_area_m2 = None
+    req.current_observation.item_estimates = []
     body = _post(client, req).json()
     assert body["next_action"] == "RECORD_ONLY"
     assert body["result"]["supplement_recommended"] is False

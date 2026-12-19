@@ -40,9 +40,10 @@ def test_live_sends_timeline_in_order_with_photos(live_client, fake_llm):
     all_photos = [*req.previous_observations, req.current_observation]
     n_photos = sum(len(o.evidences) for o in all_photos)
     assert [c["type"] for c in content].count("input_image") == n_photos
-    assert "1,000㎡ → 1,800㎡ (신고인 추정값" in texts[0]
+    assert "항목별 신고인 추정 피해물량 변화 (신고인 추정값, 공식 확인값 아님)" in texts[0]
+    assert "  - 1번 ① 노지감귤: 1,000㎡ → 1,800㎡" in texts[0]
     assert fake.kwargs["agent"] == "temporal"
-    assert fake.kwargs["prompt_version"] == "temporal-v3"
+    assert fake.kwargs["prompt_version"] == "temporal-v5"
 
 
 def test_area_increase_forces_supplement_and_filters_ids(live_client, fake_llm):
@@ -59,13 +60,13 @@ def test_area_increase_forces_supplement_and_filters_ids(live_client, fake_llm):
 
     assert body["next_action"] == "CREATE_SUPPLEMENT_DRAFT"
     assert result["supplement_recommended"] is True
-    assert result["supplement_reason"] == "신고인 추정 피해 면적이 늘었습니다."
+    assert result["supplement_reason"] == "신고인 추정 피해물량이 늘었습니다(1번)."
     assert "EV-9999" not in result["persistent_observations"][0]["evidence_ids"]
 
 
 def test_no_change_records_only(live_client, fake_llm):
     req = demo_data.temporal_request()
-    req.current_observation.estimated_damage_area_m2 = None
+    req.current_observation.item_estimates = []
     analysis = mock_temporal(req)
     analysis.new_observations = []
     analysis.supplement_recommended = False
@@ -74,4 +75,4 @@ def test_no_change_records_only(live_client, fake_llm):
 
     body = _post(live_client, req).json()
     assert body["next_action"] == "RECORD_ONLY"
-    assert body["result"]["area_change"]["after_m2"] is None
+    assert body["result"]["area_changes"][0]["after"] is None

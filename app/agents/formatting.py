@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable
 
-from app.schemas.common import ObservationInput, ObservationType
+from app.schemas.common import DamageItemInput, DamageQuantity, ObservationInput, ObservationType
 
 OBSERVATION_TYPE_LABELS = {
     ObservationType.INITIAL: "최초 신고",
@@ -27,6 +27,37 @@ def area(value: float | None) -> str:
     return f"{value:,.0f}㎡" if value is not None else "미입력"
 
 
+CIRCLED_NUMBERS = "①②③④⑤⑥⑦⑧⑨⑩"
+
+
+def item_no_text(item_no: int | None) -> str:
+    """신고서와 같은 ①~⑩ 표기."""
+    if item_no is None:
+        return "항목 미지정"
+    return CIRCLED_NUMBERS[item_no - 1] if 1 <= item_no <= len(CIRCLED_NUMBERS) else f"({item_no})"
+
+
+def item_label(item: DamageItemInput) -> str:
+    return f"{item_no_text(item.item_no)} {item.facility_name or '시설명 미상'}"
+
+
+def quantity(q: DamageQuantity | None) -> str:
+    """피해물량을 신고서에 적은 단위 그대로 쓴다. 단위를 바꾸거나 환산하지 않는다."""
+    if q is None or q.value is None:
+        return "미입력"
+    number = f"{q.value:,.0f}" if float(q.value).is_integer() else f"{q.value:,g}"
+    return f"{number}{q.unit or '(단위 미상)'}"
+
+
+def same_unit(a: DamageQuantity | None, b: DamageQuantity | None) -> bool:
+    """두 값이 같은 단위로 적혀 비교할 수 있는지. 단위가 없으면 비교하지 않는다."""
+    if a is None or b is None or a.value is None or b.value is None:
+        return False
+    if not a.unit or not b.unit:
+        return False
+    return a.unit.strip() == b.unit.strip()
+
+
 def symptoms_text(obs: ObservationInput) -> str:
     """LLM 입력용. 증상을 고르지 않은 것을 '증상 없음'으로 읽지 않도록 구분해 적는다."""
     return ", ".join(obs.symptoms) if obs.symptoms else "선택 안 함"
@@ -41,8 +72,8 @@ def observation_line(obs: ObservationInput) -> str:
     when = obs.observed_at.strftime("%m/%d") if obs.observed_at else "날짜 미상"
     parts = [obs.description or ", ".join(obs.symptoms) or "내용 없음"]
     parts.append(f"사진 {len(obs.evidences)}장")
-    if obs.estimated_damage_area_m2 is not None:
-        parts.append(f"신고인 추정 {area(obs.estimated_damage_area_m2)}")
+    for est in obs.item_estimates:
+        parts.append(f"{item_no_text(est.item_no)} 신고인 추정 {quantity(est.reported_quantity)}")
     return f"{when} {OBSERVATION_TYPE_LABELS[obs.observation_type]}: {', '.join(parts)}"
 
 

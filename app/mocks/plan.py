@@ -1,6 +1,12 @@
 """Inspection/Planning Mock. 앞선 분석 결과의 현상을 사례별 체크리스트로 옮긴다."""
 
-from app.agents.formatting import area, timeline_summary
+from app.agents.formatting import (
+    item_label,
+    quantity,
+    same_unit,
+    sort_observations,
+    timeline_summary,
+)
 from app.schemas.common import Finding, FindingSource
 from app.schemas.plan import (
     CaseChecklistItem,
@@ -37,6 +43,7 @@ def mock_plan(req: PlanRequest) -> PlanAnalysis:
             if f.source == FindingSource.FARMER_REPORT
             else "사진 관찰 결과",
             evidence_ids=list(f.evidence_ids),
+            damage_item_no=f.damage_item_no,
         )
     for obs in req.observations:
         for symptom in obs.symptoms:
@@ -49,12 +56,25 @@ def mock_plan(req: PlanRequest) -> PlanAnalysis:
                 ),
             )
 
-    areas = [o.estimated_damage_area_m2 for o in req.observations if o.estimated_damage_area_m2]
-    if len(areas) >= 2 and areas[-1] != areas[0]:
-        case_items["피해 확대 구역 범위 확인"] = CaseChecklistItem(
-            label="피해 확대 구역 범위 확인",
+    observations = sort_observations(req.observations)
+    for item in req.report.damage_items:
+        estimates = [
+            e.reported_quantity
+            for o in observations
+            for e in o.item_estimates
+            if e.item_no == item.item_no
+        ]
+        if len(estimates) < 2:
+            continue
+        first, last = estimates[0], estimates[-1]
+        if same_unit(first, last) and first.value == last.value:
+            continue
+        label = f"{item_label(item)} 피해 확대 범위 확인"
+        case_items[label] = CaseChecklistItem(
+            label=label,
             input_type=ChecklistInputType.TEXT,
-            reason=f"신고인 추정 면적 변화 {area(areas[0])} → {area(areas[-1])}",
+            reason=f"신고인 추정 피해물량 변화 {quantity(first)} → {quantity(last)}",
+            damage_item_no=item.item_no,
         )
 
     n = len(case_items)

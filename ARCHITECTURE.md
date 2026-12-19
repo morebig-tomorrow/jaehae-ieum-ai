@@ -64,7 +64,7 @@ flowchart LR
 | Agent | 엔드포인트 | 실행 시점 | 우선순위 | 코드가 하는 일 | LLM이 하는 일 |
 |---|---|---|---|---|---|
 | Report Review | `/ai/review` | 신고서 AI 검토, 재검토 | P0 | `next_action` 결정 | 사진 관찰 현상, 사진 품질, 신고와 사진 일치 여부, 부족한 증거, 촬영 가이드, 농민 안내문, 재관찰 권장 |
-| Temporal Evidence | `/ai/temporal` | 추가 사진·관찰 제출 | P0 | 농민 추정 면적 변화 계산, 면적 증가 시 보완 권장, 비교한 관찰 ID 기록 | 신규·지속 현상, 비교 가능성, 불확실성 |
+| Temporal Evidence | `/ai/temporal` | 추가 사진·관찰 제출 | P0 | 피해 항목별 신고인 추정 피해물량 변화 계산(같은 단위일 때만), 늘면 보완 권장, 비교한 관찰 ID 기록 | 신규·지속 현상, 비교 가능성, 불확실성 |
 | Inspection/Planning | `/ai/plan` | 신고 접수, 자료 갱신, 현장조사 준비 | P0 | 공통 체크리스트, 복잡도→예상 시간 환산, 대기일·긴급 사유 | 이력 요약, 사례별 확인 항목, 조사 복잡도 |
 | Document | `/ai/document` | 보완 권장, 현장조사 완료 | P0 | 미확인 항목 정리, 근거 ID 필터 | 근거가 연결된 의견 문장 |
 | Monitoring | `/ai/monitor` | 최초 신고 확정 | P1 | | 사례 맞춤 재관찰 항목 |
@@ -95,7 +95,7 @@ Backend ARCHITECTURE.md의 주요 흐름에서 AI Service가 불리는 지점이
 
 ```text
 요청 검증 (Pydantic, 형식 오류는 422)
-  → 코드 계산 (면적 변화, 공통 체크리스트 등)
+  → 코드 계산 (항목별 피해물량 변화, 공통 체크리스트 등)
   → 분석: AI_MODE=mock 이면 Mock, live 면 LLM 1회 호출
   → evidence_id 필터 (요청에 없던 ID 제거)
   → 코드 보정 (예상 시간 환산, 미확인 항목 정리)

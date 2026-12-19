@@ -13,7 +13,13 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import ObservationInput, Opinion, ReportInput
+from app.schemas.common import (
+    DamageItemNo,
+    DamageQuantity,
+    ObservationInput,
+    Opinion,
+    ReportInput,
+)
 from app.schemas.temporal import TemporalResult
 
 SUPPLEMENT_DISCLAIMER = (
@@ -49,8 +55,18 @@ class ChecklistResult(BaseModel):
     item_id: str
     label: str
     value: ChecklistValue | None = Field(None, description="null 은 미입력")
-    measured_value: float | None = Field(None, description="측정 항목의 값 (㎡ 등)")
+    measured_value: float | None = Field(None, description="측정 항목의 값")
+    measured_unit: str | None = Field(None, description="측정값 단위, 예: ㎡, 주, 동")
     memo: str | None = None
+    evidence_ids: list[str] = Field(default_factory=list)
+    damage_item_no: DamageItemNo | None = Field(None, description="해당 피해 항목 번호")
+
+
+class InspectedItem(BaseModel):
+    """피해 항목별 현장 실측 결과. 확정 피해물량(공무원 기재)과는 다른 값이다."""
+
+    damage_item_no: DamageItemNo
+    inspected_quantity: DamageQuantity | None = Field(None, description="현장 실측 피해물량")
     evidence_ids: list[str] = Field(default_factory=list)
 
 
@@ -58,7 +74,9 @@ class InspectionInput(BaseModel):
     inspection_id: str
     inspected_at: datetime | None = None
     checklist_results: list[ChecklistResult]
-    inspected_damage_area_m2: float | None = Field(None, description="현장 실측 피해 면적")
+    item_results: list[InspectedItem] = Field(
+        default_factory=list, description="피해 항목별 현장 실측 결과"
+    )
     damage_scope_note: str | None = None
     relevance_note: str | None = Field(None, description="재해 관련성 검토 메모")
     notes: str | None = None
@@ -103,6 +121,7 @@ class UnconfirmedItem(BaseModel):
     item_id: str | None = Field(None, description="체크리스트 밖 항목이면 null")
     label: str
     reason: str
+    damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class SupplementDocumentResult(SupplementDraft):

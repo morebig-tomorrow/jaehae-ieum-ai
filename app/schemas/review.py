@@ -53,17 +53,20 @@ class SatisfiedEvidence(BaseModel):
     type: EvidenceType
     label: str
     evidence_ids: list[str] = Field(default_factory=list)
+    damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class MissingEvidence(BaseModel):
     type: EvidenceType
     label: str
     reason: str
+    damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class Guidance(BaseModel):
     target: str = Field(description="촬영 대상, 예: 나무 전체")
     instruction: str = Field(description="촬영 방법")
+    damage_item_no: int | None = Field(None, description="해당 피해 항목 번호. 신고 전체면 null")
 
 
 class ReviewAnalysis(BaseModel):

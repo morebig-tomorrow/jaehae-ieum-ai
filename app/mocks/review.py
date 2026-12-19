@@ -3,7 +3,7 @@
 요청의 evidence_id 를 그대로 쓰므로 Backend가 근거 연결을 실제처럼 확인할 수 있다.
 """
 
-from app.agents.formatting import area, josa
+from app.agents.formatting import item_label, josa, quantity
 from app.schemas.common import (
     Certainty,
     DisasterType,
@@ -101,38 +101,75 @@ def _quality(e: EvidenceInput) -> EvidenceQualityItem:
     )
 
 
+def _evidence_groups(req: ReviewRequest) -> list[tuple[int | None, str, list[EvidenceInput]]]:
+    """피해 항목별 사진 묶음. (항목 번호, 라벨 앞말, 사진)
+
+    항목이 하나면 모든 사진을 그 항목 것으로 본다. 여러 개면 damage_item_no 로 나눈다.
+    """
+    items = req.report.damage_items
+    evidences = req.observation.evidences
+    if not items:
+        return [(None, "", evidences)]
+    if len(items) == 1:
+        return [(items[0].item_no, "", evidences)]
+    return [
+        (
+            item.item_no,
+            f"{item_label(item)} ",
+            [e for e in evidences if e.damage_item_no == item.item_no],
+        )
+        for item in items
+    ]
+
+
 def mock_review(req: ReviewRequest) -> ReviewAnalysis:
     evidences = req.observation.evidences
-    all_ids = [e.evidence_id for e in evidences]
-    ids_by_subject: dict[PhotoSubject, list[str]] = {}
-    for e in evidences:
-        ids_by_subject.setdefault(e.subject, []).append(e.evidence_id)
-
-    damage_ids = ids_by_subject.get(PhotoSubject.CLOSE_UP) or all_ids
     phenomena = INITIAL_PHENOMENA.get(req.report.disaster_type, FALLBACK_PHENOMENA)
-    observed = (
-        [
-            Finding(
-                phenomenon=name,
-                description=desc,
-                certainty=Certainty.OBSERVED,
-                source=FindingSource.AI_PHOTO,
-                evidence_ids=damage_ids,
-            )
-            for name, desc in phenomena
-        ]
-        if evidences
-        else []
-    )
 
+    observed: list[Finding] = []
     satisfied, missing, guidance = [], [], []
-    for etype, label, subject, reason, how_to in REQUIRED_EVIDENCE:
-        ids = ids_by_subject.get(subject, [])
-        if ids:
-            satisfied.append(SatisfiedEvidence(type=etype, label=label, evidence_ids=ids))
-        else:
-            missing.append(MissingEvidence(type=etype, label=label, reason=reason))
-            guidance.append(Guidance(target=label.removesuffix(" 사진"), instruction=how_to))
+    damage_ids: list[str] = []
+    for item_no, prefix, group in _evidence_groups(req):
+        ids_by_subject: dict[PhotoSubject, list[str]] = {}
+        for e in group:
+            ids_by_subject.setdefault(e.subject, []).append(e.evidence_id)
+        group_damage_ids = ids_by_subject.get(PhotoSubject.CLOSE_UP) or [
+            e.evidence_id for e in group
+        ]
+        damage_ids += group_damage_ids
+        if group:
+            observed += [
+                Finding(
+                    phenomenon=name,
+                    description=desc,
+                    certainty=Certainty.OBSERVED,
+                    source=FindingSource.AI_PHOTO,
+                    evidence_ids=group_damage_ids,
+                    damage_item_no=item_no,
+                )
+                for name, desc in phenomena
+            ]
+        for etype, label, subject, reason, how_to in REQUIRED_EVIDENCE:
+            ids = ids_by_subject.get(subject, [])
+            if ids:
+                satisfied.append(
+                    SatisfiedEvidence(
+                        type=etype, label=prefix + label, evidence_ids=ids, damage_item_no=item_no
+                    )
+                )
+            else:
+                missing.append(
+                    MissingEvidence(
+                        type=etype, label=prefix + label, reason=reason, damage_item_no=item_no
+                    )
+                )
+                guidance.append(
+                    Guidance(
+                        target=prefix + label.removesuffix(" 사진"),
+                        instruction=how_to,
+                        damage_item_no=item_no,
+                    )
+                )
 
     if evidences:
         consistency = Consistency(
@@ -160,15 +197,21 @@ def mock_review(req: ReviewRequest) -> ReviewAnalysis:
     else:
         message = "제출하신 사진으로 피해 현상과 범위를 확인할 수 있습니다. 신고를 제출해주세요."
 
-    initial_area = req.report.initial_damage_area_m2
     review_items = [
         ReviewItem(
-            item="실제 피해 면적 측정",
+            item=f"{item_label(item)} 실제 피해물량 측정",
             reason=(
-                f"신고인 추정 면적({area(initial_area)})은 사진으로 확인할 수 없습니다."
-                if initial_area is not None
-                else "신고 피해 면적이 없어 현장 측정이 필요합니다."
+                f"신고인 추정 피해물량({quantity(item.reported_quantity)})은 "
+                "사진으로 확인할 수 없습니다."
+                if item.reported_quantity and item.reported_quantity.value is not None
+                else "신고 피해물량이 없어 현장 측정이 필요합니다."
             ),
+            damage_item_no=item.item_no,
+        )
+        for item in req.report.damage_items
+    ] or [
+        ReviewItem(
+            item="실제 피해물량 측정", reason="신고 피해 항목이 없어 현장 측정이 필요합니다."
         )
     ]
     recheck = req.report.disaster_type in DELAYED_DAMAGE_TYPES
