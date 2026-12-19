@@ -61,7 +61,7 @@ def test_live_sends_photos_with_ids_and_filters_result(live_client, fake_llm):
     captions = [c["text"] for c in content if c["type"] == "input_text"]
     assert all(any(f"[evidence_id: {i}]" in t for t in captions) for i in ids)
     assert "농민 추정값" in captions[0]
-    assert fake.kwargs["agent"] == "review" and fake.kwargs["prompt_version"] == "review-v1"
+    assert fake.kwargs["agent"] == "review" and fake.kwargs["prompt_version"] == "review-v2"
 
     result = body["result"]
     assert "EV-9999" not in result["observed_damage"][0]["evidence_ids"]
@@ -154,3 +154,14 @@ def test_llm_client_rejects_unusable_responses(response, code):
     with pytest.raises(AgentError) as exc:
         asyncio.run(call)
     assert exc.value.code == code
+
+
+def test_report_text_separates_dates():
+    req = demo_data.review_request()
+    text = review.report_text(req)
+    assert "- 재해 발생일: 2026-12-06" in text
+    assert "- 신고일: 2026-12-07" in text
+    assert "- 관찰일(이번 사진을 올린 날): 2026-12-07" in text
+
+    req.report.reported_at = None
+    assert "- 신고일: 미상" in review.report_text(req)
