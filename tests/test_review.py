@@ -49,14 +49,3 @@ def test_invalid_request_returns_common_422(client):
     assert body["report_id"] == "JEJU-2026-0001"
     assert body["errors"][0]["code"] == "INVALID_REQUEST"
     assert body["errors"][0]["field"] == "observation"
-
-
-def test_live_mode_not_implemented_falls_back_to_manual_input(client):
-    from app.config import Settings, get_settings
-    from app.main import app
-
-    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, ai_mode="live")
-    body = _post(client, demo_data.review_request()).json()
-    assert body["success"] is False and body["mode"] == "live"
-    assert body["next_action"] == "MANUAL_INPUT"
-    assert body["errors"][0]["code"] == "NOT_IMPLEMENTED"

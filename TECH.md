@@ -33,6 +33,7 @@ uv sync                                  # 의존성 설치
 cp .env.example .env                     # 로컬 설정
 uv run uvicorn app.main:app --reload     # 서버 실행 (app/main.py 추가 후)
 uv run pytest                            # 테스트
+uv run python -m scripts.review_live_check [사진...]  # review 실제 호출 확인 (과금)
 uv run ruff check . && uv run ruff format .   # 린트·포맷
 ```
 
@@ -52,6 +53,7 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 | `AGENT_TIMEOUT_SECONDS` | `90` | Agent 1회 전체 제한. 넘으면 `LLM_TIMEOUT` |
 | `IMAGE_MAX_EDGE_PX` | `2048` | 사진 긴 변 최대 픽셀 |
 | `IMAGE_FETCH_TIMEOUT_SECONDS` | `10` | 사진 다운로드 제한 |
+| `LLM_LOG_DIR` | (비움) | 지정하면 LLM 호출 기록을 이 폴더에 JSONL로 저장한다. 비우면 저장하지 않는다 |
 | `COMPLEXITY_MINUTES_LOW/MEDIUM/HIGH` | `30/60/90` | 조사 복잡도별 예상 시간 (구현보고서 가정값) |
 
 - 이름과 기본값은 [.env.example](.env.example)과 같게 유지한다.
@@ -77,6 +79,29 @@ uv run ruff check . && uv run ruff format .   # 린트·포맷
 - EXIF 회전을 보정하고 긴 변 2048px JPEG로 줄여 base64 data URL(`input_image`)로 보낸다.
 - 사진마다 앞에 `[evidence_id: ...] 촬영 대상, 촬영 시각` 텍스트를 붙여 모델이 근거를 ID로 인용하게 한다.
 - Backend가 업로드를 JPEG/PNG로 제한하므로 HEIC는 처리하지 않는다.
+
+### 로그와 프롬프트 버전
+
+**호출 로그**
+
+- LLM 호출마다 `llm_call` 로그를 한 줄 남긴다: Agent 이름, `report_id`, 프롬프트 버전과 해시, 모델, reasoning effort, LLM 호출 지연시간(ms), 입력·캐시·출력·추론 토큰 수, 예상 비용(USD), 결과(성공 또는 오류 코드), OpenAI 응답 ID.
+- 공통 실행기는 Agent 1회 실행마다 `agent_run` 로그를 남긴다: Agent 이름, `report_id`, `mode`, 전체 실행 시간(사진 변환 포함), 결과.
+- 예상 비용은 `app/llm/pricing.py` 의 모델별 100만 토큰당 단가로 계산한다. 단가는 OpenAI 가격표를 옮긴 값이고, 표에 없는 모델은 비용을 비운다. 실제 청구 금액은 OpenAI 사용량 화면이 기준이다.
+- 로그에 API 키, 사진 데이터(data URL), 개인정보를 남기지 않는다.
+
+**호출 기록 저장 (JSONL)**
+
+- `LLM_LOG_DIR` 을 지정하면 호출마다 `<LLM_LOG_DIR>/<YYYY-MM-DD>.jsonl` 에 한 줄을 추가한다. 내용은 `llm_call` 로그 항목, 입력 텍스트(사진은 `evidence_id` 만), 응답 결과(`output_parsed`)다.
+- 답변 확인과 프롬프트 버전 비교에 쓴다. 기본값은 저장하지 않음이다.
+- 저장 폴더는 커밋하지 않는다. 기본 위치로 쓰는 `logs/` 는 `.gitignore` 에 있다.
+
+**프롬프트 버전**
+
+- 프롬프트 파일(`app/prompts/<agent>.py`)마다 `VERSION = "<agent>-v<n>"` 상수를 둔다. 프롬프트 문구를 바꾸면 n을 올린다.
+- 이전 버전 원문은 git 이력으로 관리한다. 파일 안에 이전 버전을 남겨 두지 않는다.
+- 로그에는 버전과 함께 프롬프트 문구의 SHA-256 앞 8자리를 남긴다. 문구를 바꾸고 버전을 올리지 않은 경우를 찾기 위해서다.
+- 버전별 결과는 JSONL 기록을 `prompt_version` 으로 묶어 비교한다.
+- 프롬프트 버전은 AI 응답 계약에 넣지 않는다.
 
 ### 코드
 

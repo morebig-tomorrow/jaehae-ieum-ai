@@ -26,8 +26,8 @@ app/
 ├── schemas/    # 요청·응답 Pydantic 모델 (Backend와의 계약)
 ├── agents/     # review, temporal, plan, document + 공통 실행기
 ├── mocks/      # 병렬 개발용 Mock 분석
-├── llm/        # LLM 클라이언트, 사진 처리
-└── prompts/    # Agent별 시스템 프롬프트
+├── llm/        # LLM 클라이언트, 사진 처리, 호출 로그
+└── prompts/    # Agent별 시스템 프롬프트와 버전
 scripts/        # 보조 스크립트
 tests/
 docs/examples/  # 요청·응답 예시 JSON (Backend AI Client의 Mock으로 공유)

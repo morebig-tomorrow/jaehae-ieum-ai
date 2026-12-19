@@ -5,8 +5,8 @@
   "next_action": "MANUAL_INPUT",
   "errors": [
     {
-      "code": "NOT_IMPLEMENTED",
-      "message": "실제 AI 분석은 아직 준비 중입니다.",
+      "code": "LLM_ERROR",
+      "message": "AI 설정이 완료되지 않았습니다.",
       "field": null
     }
   ],

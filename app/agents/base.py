@@ -1,7 +1,9 @@
 """Agent 공통 실행기와 evidence_id 필터."""
 
 import asyncio
+import json
 import logging
+import time
 from collections.abc import Awaitable, Callable, Iterable
 
 from pydantic import BaseModel
@@ -16,6 +18,7 @@ from app.schemas.common import (
 )
 
 logger = logging.getLogger(__name__)
+run_logger = logging.getLogger("app.agents.run")
 
 
 class AgentError(Exception):
@@ -31,6 +34,7 @@ async def execute[T](
     report_id: str | None,
     run: Callable[[], Awaitable[tuple[T, NextAction]]],
     *,
+    agent: str,
     timeout_seconds: float,
     mode: AIMode,
 ) -> AIResponse[T]:
@@ -39,6 +43,31 @@ async def execute[T](
     어떤 실패도 예외로 내보내지 않는다. Backend는 success=false 를 받으면
     next_action=MANUAL_INPUT 에 따라 수동 입력으로 넘어간다.
     """
+    started = time.perf_counter()
+    response = await _run(report_id, run, timeout_seconds=timeout_seconds, mode=mode)
+    run_logger.info(
+        "agent_run %s",
+        json.dumps(
+            {
+                "agent": agent,
+                "report_id": report_id,
+                "mode": mode,
+                "elapsed_ms": round((time.perf_counter() - started) * 1000),
+                "result": "OK" if response.success else response.errors[0].code,
+            },
+            ensure_ascii=False,
+        ),
+    )
+    return response
+
+
+async def _run[T](
+    report_id: str | None,
+    run: Callable[[], Awaitable[tuple[T, NextAction]]],
+    *,
+    timeout_seconds: float,
+    mode: AIMode,
+) -> AIResponse[T]:
     try:
         result, next_action = await asyncio.wait_for(run(), timeout=timeout_seconds)
         return AIResponse[T](
