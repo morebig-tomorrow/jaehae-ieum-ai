@@ -14,8 +14,9 @@ from app.schemas.common import (
     PhotoSubject,
     ReportInput,
 )
-from app.schemas.review import ReviewRequest
-from app.schemas.temporal import TemporalRequest
+from app.schemas.plan import PlanRequest
+from app.schemas.review import ReviewRequest, ReviewResult
+from app.schemas.temporal import TemporalRequest, TemporalResult
 
 KST = timezone(timedelta(hours=9))
 REPORT_ID = "JEJU-2026-0001"
@@ -128,4 +129,17 @@ def temporal_request() -> TemporalRequest:
         report=report(),
         previous_observations=[initial_observation(reinforced=True), day3_observation()],
         current_observation=day5_observation(),
+    )
+
+
+def plan_request(
+    review_result: ReviewResult | None = None,
+    temporal_result: TemporalResult | None = None,
+) -> PlanRequest:
+    return PlanRequest(
+        report=report(),
+        observations=all_observations(),
+        review_result=review_result,
+        temporal_results=[temporal_result] if temporal_result else [],
+        waiting_days=6,
     )

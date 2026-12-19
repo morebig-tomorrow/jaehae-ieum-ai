@@ -6,10 +6,11 @@ from fastapi import APIRouter, Body, Depends
 from pydantic import BaseModel
 
 from app import demo_data
-from app.agents import review, temporal
+from app.agents import plan, review, temporal
 from app.agents.base import execute
 from app.config import Settings, get_settings
 from app.schemas.common import AIResponse
+from app.schemas.plan import PlanRequest, PlanResult
 from app.schemas.review import ReviewRequest, ReviewResult
 from app.schemas.temporal import TemporalRequest, TemporalResult
 
@@ -56,6 +57,22 @@ async def compare_evidence(
     return await execute(
         req.report.report_id,
         lambda: temporal.run(req, settings),
+        timeout_seconds=settings.agent_timeout_seconds,
+        mode=settings.ai_mode,
+    )
+
+
+@router.post("/plan", response_model=AIResponse[PlanResult], summary="현장조사 체크리스트·복잡도")
+async def plan_inspection(
+    req: Annotated[
+        PlanRequest,
+        Body(openapi_examples=_examples(timeline=demo_data.plan_request())),
+    ],
+    settings: SettingsDep,
+):
+    return await execute(
+        req.report.report_id,
+        lambda: plan.run(req, settings),
         timeout_seconds=settings.agent_timeout_seconds,
         mode=settings.ai_mode,
     )

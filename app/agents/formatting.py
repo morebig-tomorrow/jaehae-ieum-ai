@@ -2,7 +2,13 @@
 
 from collections.abc import Iterable
 
-from app.schemas.common import ObservationInput
+from app.schemas.common import ObservationInput, ObservationType
+
+OBSERVATION_TYPE_LABELS = {
+    ObservationType.INITIAL: "최초 신고",
+    ObservationType.FOLLOW_UP: "추가 기록",
+    ObservationType.INSPECTION: "현장조사",
+}
 
 
 def josa(word: str, pair: str) -> str:
@@ -24,3 +30,16 @@ def area(value: float | None) -> str:
 def sort_observations(observations: Iterable[ObservationInput]) -> list[ObservationInput]:
     """관찰 날짜순으로 정렬한다. 날짜가 없는 관찰은 뒤로 보낸다."""
     return sorted(observations, key=lambda o: (o.observed_at is None, o.observed_at))
+
+
+def observation_line(obs: ObservationInput) -> str:
+    when = obs.observed_at.strftime("%m/%d") if obs.observed_at else "날짜 미상"
+    parts = [obs.description or ", ".join(obs.symptoms) or "내용 없음"]
+    parts.append(f"사진 {len(obs.evidences)}장")
+    if obs.estimated_damage_area_m2 is not None:
+        parts.append(f"농민 추정 {area(obs.estimated_damage_area_m2)}")
+    return f"{when} {OBSERVATION_TYPE_LABELS[obs.observation_type]}: {', '.join(parts)}"
+
+
+def timeline_summary(observations: Iterable[ObservationInput]) -> str:
+    return " → ".join(observation_line(o) for o in sort_observations(observations))
